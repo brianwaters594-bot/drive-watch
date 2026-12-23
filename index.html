@@ -1,1982 +1,288 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DRIVEWATCH</title>
-    <style>
-/* DRIVEWATCH - Tesla Video Player Styles */
-/* ========================================== */
-
-/* CSS Custom Properties - Dark theme with accent color system */
-:root {
-    /* Default accent color (blue) */
-    --accent: #3b82f6;
-    --accent-light: #60a5fa;
-    --accent-dark: #2563eb;
-    --accent-glow: rgba(59, 130, 246, 0.3);
-
-    /* Dark theme colors */
-    --bg-primary: #0a0a0a;
-    --bg-secondary: #1a1a1a;
-    --bg-tertiary: #2a2a2a;
-    --bg-card: #1f1f1f;
-    --text-primary: #ffffff;
-    --text-secondary: #a0a0a0;
-    --text-muted: #606060;
-    --border-color: #333333;
-    --border-light: #444444;
-    --shadow-color: rgba(0, 0, 0, 0.5);
-    --glass-bg: rgba(31, 31, 31, 0.8);
-    --glass-border: rgba(255, 255, 255, 0.1);
-}
-
-/* Accent color swatches */
-:root[data-color="red"] {
-    --accent: #ef4444;
-    --accent-light: #f87171;
-    --accent-dark: #dc2626;
-    --accent-glow: rgba(239, 68, 68, 0.3);
-}
-
-:root[data-color="green"] {
-    --accent: #22c55e;
-    --accent-light: #4ade80;
-    --accent-dark: #16a34a;
-    --accent-glow: rgba(34, 197, 94, 0.3);
-}
-
-:root[data-color="purple"] {
-    --accent: #8b5cf6;
-    --accent-light: #a78bfa;
-    --accent-dark: #7c3aed;
-    --accent-glow: rgba(139, 92, 246, 0.3);
-}
-
-:root[data-color="orange"] {
-    --accent: #f97316;
-    --accent-light: #fb923c;
-    --accent-dark: #ea580c;
-    --accent-glow: rgba(249, 115, 22, 0.3);
-}
-
-:root[data-color="teal"] {
-    --accent: #14b8a6;
-    --accent-light: #2dd4bf;
-    --accent-dark: #0d9488;
-    --accent-glow: rgba(20, 184, 166, 0.3);
-}
-
-/* Reset and base styles */
-*, *::before, *::after {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
-
-html, body {
-    height: 100%;
-    overflow: hidden;
-}
-
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DriveWatch</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
 body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    background: var(--bg-primary);
-    color: var(--text-primary);
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #0a0a0a;
+    color: #fff;
+    min-height: 100vh;
 }
-
-/* Ambient background glow animation */
-.ambient-bg {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 0;
-    overflow: hidden;
-    pointer-events: none;
-}
-
-.ambient-orb {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(80px);
-    opacity: 0.15;
-    animation: floatOrb 20s ease-in-out infinite;
-}
-
-.orb-1 {
-    width: 400px;
-    height: 400px;
-    background: var(--accent);
-    top: -100px;
-    left: -100px;
-    animation-delay: 0s;
-}
-
-.orb-2 {
-    width: 350px;
-    height: 350px;
-    background: var(--accent);
-    bottom: -100px;
-    right: -100px;
-    animation-delay: -7s;
-}
-
-.orb-3 {
-    width: 300px;
-    height: 300px;
-    background: var(--accent);
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    animation-delay: -14s;
-}
-
-@keyframes floatOrb {
-    0%, 100% { transform: translate(0, 0) scale(1); }
-    25% { transform: translate(50px, -50px) scale(1.1); }
-    50% { transform: translate(-30px, 30px) scale(0.9); }
-    75% { transform: translate(30px, 50px) scale(1.05); }
-}
-
-/* Main app container */
-.app-container {
-    position: relative;
-    z-index: 1;
+.app {
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 16px;
+    height: 100vh;
     display: flex;
     flex-direction: column;
-    height: 100vh;
-    max-width: 100%;
-    overflow: hidden;
 }
-
-/* Header */
-.header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 16px 24px;
-    background: var(--glass-bg);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border-bottom: 1px solid var(--glass-border);
-}
-
-.logo {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.logo-icon {
-    color: var(--accent);
-    width: 32px;
-    height: 32px;
-}
-
-.logo-text {
-    font-size: 18px;
-    font-weight: 700;
-    letter-spacing: 2px;
-}
-
-.logo-accent {
-    color: var(--accent);
-}
-
-.header-actions {
-    display: flex;
-    gap: 8px;
-}
-
-/* Icon buttons */
-.icon-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    background: var(--bg-tertiary);
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    color: var(--text-secondary);
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.icon-btn:hover {
-    background: var(--accent-dark);
-    color: var(--text-primary);
-    border-color: var(--accent);
-}
-
-/* Bypass status bar */
-.bypass-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 24px;
-    background: var(--bg-secondary);
-    border-bottom: 1px solid var(--border-color);
-}
-
-.bypass-indicator {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.bypass-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--text-muted);
-    transition: background 0.3s ease;
-}
-
-.bypass-dot.active {
-    background: var(--accent);
-    box-shadow: 0 0 10px var(--accent-glow);
-    animation: pulse 2s ease-in-out infinite;
-}
-
-@keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.5; }
-}
-
-.bypass-label {
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--text-secondary);
-    text-transform: uppercase;
-    letter-spacing: 1px;
-}
-
-.toggle-track {
-    display: block;
-    width: 40px;
-    height: 20px;
-    background: var(--bg-tertiary);
-    border-radius: 10px;
-    position: relative;
-    transition: background 0.3s ease;
-}
-
-.toggle-thumb {
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 16px;
-    height: 16px;
-    background: var(--text-secondary);
-    border-radius: 50%;
-    transition: all 0.3s ease;
-}
-
-.btn-toggle[aria-pressed="true"] .toggle-track {
-    background: var(--accent-dark);
-}
-
-.btn-toggle[aria-pressed="true"] .toggle-thumb {
-    left: 22px;
-    background: var(--text-primary);
-}
-
-/* Main content area */
-.main-content {
-    flex: 1;
-    overflow-y: auto;
-    overflow-x: hidden;
-    position: relative;
-}
-
-/* Home screen */
-.home-screen {
-    max-width: 600px;
-    margin: 0 auto;
-    padding: 40px 24px;
-}
-
-.home-hero {
+h1 {
     text-align: center;
-    margin-bottom: 40px;
+    font-size: 24px;
+    margin-bottom: 16px;
+    color: #3b82f6;
 }
-
-.home-title {
-    font-size: 36px;
-    font-weight: 900;
-    margin-bottom: 8px;
-}
-
-.title-accent {
-    color: var(--accent);
-}
-
-.home-subtitle {
-    font-size: 16px;
-    color: var(--text-secondary);
-    font-weight: 300;
-}
-
-/* Source tabs */
-.source-tabs {
+.tabs {
     display: flex;
     gap: 8px;
-    margin-bottom: 24px;
-    background: var(--bg-secondary);
-    border-radius: 12px;
-    padding: 4px;
+    margin-bottom: 16px;
 }
-
 .tab-btn {
     flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 12px 16px;
-    background: transparent;
-    border: none;
+    padding: 12px;
+    border: 2px solid #333;
+    background: #1a1a1a;
+    color: #999;
     border-radius: 8px;
-    color: var(--text-secondary);
-    font-size: 14px;
-    font-weight: 500;
-    font-family: inherit;
+    font-size: 16px;
+    font-weight: 600;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: all 0.2s;
 }
-
-.tab-btn:hover {
-    color: var(--text-primary);
-    background: var(--bg-tertiary);
-}
-
 .tab-btn.active {
-    background: var(--accent-dark);
-    color: var(--text-primary);
+    border-color: #3b82f6;
+    color: #3b82f6;
+    background: #0d1b2e;
 }
-
-/* Input sections */
-.input-section {
+.tab-btn:hover {
+    border-color: #3b82f6;
+}
+.input-area {
     display: none;
+    margin-bottom: 16px;
 }
-
-.input-section.active {
+.input-area.active {
     display: block;
 }
-
-.input-card {
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    border-radius: 16px;
-    padding: 24px;
+.input-area h3 {
+    margin-bottom: 8px;
+    font-size: 16px;
 }
-
-.input-header {
-    margin-bottom: 20px;
-}
-
-.input-header h3 {
-    font-size: 18px;
-    font-weight: 600;
-    margin-bottom: 4px;
-}
-
-.input-hint {
-    font-size: 12px;
-    color: var(--text-muted);
-}
-
 .input-row {
     display: flex;
     gap: 8px;
 }
-
-/* Text inputs */
-.text-input {
+.input-row input {
     flex: 1;
-    padding: 12px 16px;
-    background: var(--bg-tertiary);
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    color: var(--text-primary);
-    font-size: 14px;
-    font-family: inherit;
-    outline: none;
-    transition: all 0.2s ease;
-}
-
-.text-input:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-glow);
-}
-
-.text-input::placeholder {
-    color: var(--text-muted);
-}
-
-/* Primary buttons */
-.btn-primary {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 12px 24px;
-    background: var(--accent);
-    border: none;
-    border-radius: 8px;
-    color: var(--text-primary);
-    font-size: 14px;
-    font-weight: 600;
-    font-family: inherit;
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.btn-primary:hover {
-    background: var(--accent-light);
-    transform: translateY(-1px);
-}
-
-.btn-primary:active {
-    transform: translateY(0);
-}
-
-/* Text buttons */
-.btn-text {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 8px 12px;
-    background: transparent;
-    border: 1px solid var(--border-color);
-    border-radius: 6px;
-    color: var(--accent);
-    font-size: 12px;
-    font-weight: 500;
-    font-family: inherit;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    margin-top: 12px;
-}
-
-.btn-text:hover {
-    background: var(--accent-dark);
-    border-color: var(--accent);
-}
-
-/* Playlists section */
-.playlists-section,
-.quick-links {
-    margin-top: 24px;
-    padding-top: 20px;
-    border-top: 1px solid var(--border-color);
-}
-
-.playlists-section h4,
-.quick-links h4 {
-    font-size: 14px;
-    font-weight: 600;
-    margin-bottom: 12px;
-    color: var(--text-secondary);
-}
-
-.playlist-list,
-.quick-link-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-bottom: 12px;
-}
-
-/* Playlist item */
-.playlist-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
     padding: 12px;
-    background: var(--bg-tertiary);
-    border: 1px solid var(--border-color);
+    border: 2px solid #333;
+    background: #1a1a1a;
+    color: #fff;
     border-radius: 8px;
-    cursor: pointer;
-    transition: all 0.2s ease;
+    font-size: 14px;
+    outline: none;
 }
-
-.playlist-item:hover {
-    border-color: var(--accent);
-    background: var(--accent-dark);
+.input-row input:focus {
+    border-color: #3b82f6;
 }
-
-.playlist-item-title {
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--text-primary);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 200px;
-}
-
-.playlist-item-remove {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    background: var(--bg-primary);
+.btn-play {
+    padding: 12px 20px;
+    background: #3b82f6;
+    color: #fff;
     border: none;
-    border-radius: 4px;
-    color: var(--text-muted);
-    cursor: pointer;
-    transition: all 0.2s ease;
-    font-size: 16px;
-    line-height: 1;
-}
-
-.playlist-item-remove:hover {
-    background: #ef4444;
-    color: white;
-}
-
-/* Player screen */
-.player-screen {
-    display: none;
-    flex-direction: column;
-    height: 100%;
-}
-
-.player-screen.active {
-    display: flex;
-}
-
-.player-toolbar {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 16px 24px;
-    background: var(--glass-bg);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border-bottom: 1px solid var(--glass-border);
-}
-
-.btn-back {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 16px;
-    background: var(--bg-tertiary);
-    border: 1px solid var(--border-color);
     border-radius: 8px;
-    color: var(--text-primary);
-    font-size: 14px;
-    font-weight: 500;
-    font-family: inherit;
+    font-size: 16px;
+    font-weight: 600;
     cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.btn-back:hover {
-    background: var(--accent-dark);
-    border-color: var(--accent);
-}
-
-.player-title {
-    flex: 1;
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--text-primary);
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
-
-.player-actions {
-    display: flex;
-    gap: 8px;
+.btn-play:hover {
+    background: #2563eb;
 }
-
-.player-viewport {
+.player-container {
     flex: 1;
     position: relative;
+    border-radius: 12px;
     overflow: hidden;
     background: #000;
+    min-height: 300px;
 }
-
-.video-frame {
-    position: absolute;
-    top: 0;
-    left: 0;
+.player-container iframe {
     width: 100%;
     height: 100%;
     border: none;
 }
-
-.bypass-frame {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    pointer-events: none;
-}
-
-/* Modals */
-.modal-overlay {
-    display: none;
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.8);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    z-index: 1000;
+.player-placeholder {
+    display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 24px;
+    height: 100%;
+    min-height: 300px;
+    color: #666;
+    font-size: 16px;
 }
-
-.modal-overlay.active {
-    display: flex;
+.player-placeholder svg {
+    width: 64px;
+    height: 64px;
+    margin-bottom: 16px;
+    fill: #333;
 }
-
-.modal {
-    width: 100%;
-    max-width: 480px;
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    border-radius: 16px;
-    overflow: hidden;
-    animation: modalIn 0.2s ease;
-}
-
-@keyframes modalIn {
-    from {
-        opacity: 0;
-        transform: scale(0.95) translateY(10px);
-    }
-    to {
-        opacity: 1;
-        transform: scale(1) translateY(0);
-    }
-}
-
-.modal-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 20px 24px;
-    border-bottom: 1px solid var(--border-color);
-}
-
-.modal-header h2 {
-    font-size: 18px;
-    font-weight: 600;
-}
-
-.modal-close {
-    width: 32px;
-    height: 32px;
-    background: var(--bg-tertiary);
+.back-btn {
+    display: none;
+    margin-bottom: 12px;
+    padding: 8px 16px;
+    background: #333;
+    color: #fff;
     border: none;
     border-radius: 6px;
-    color: var(--text-secondary);
     cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.modal-close:hover {
-    background: #ef4444;
-    color: white;
-}
-
-.modal-body {
-    padding: 24px;
-}
-
-/* Settings */
-.setting-group {
-    margin-bottom: 24px;
-    padding-bottom: 24px;
-    border-bottom: 1px solid var(--border-color);
-}
-
-.setting-group:last-child {
-    margin-bottom: 0;
-    padding-bottom: 0;
-    border-bottom: none;
-}
-
-.setting-group h3 {
-    font-size: 16px;
-    font-weight: 600;
-    margin-bottom: 16px;
-    color: var(--text-primary);
-}
-
-.setting-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 0;
-}
-
-.setting-item label {
     font-size: 14px;
-    font-weight: 500;
-    color: var(--text-secondary);
 }
-
-.setting-desc {
-    font-size: 12px;
-    color: var(--text-muted);
-    margin-bottom: 8px;
+.back-btn:hover {
+    background: #555;
 }
-
-.toggle-wrap {
-    margin-left: 16px;
-}
-
-/* Color swatches */
-.color-options {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-}
-
-.color-swatch {
-    width: 32px;
-    height: 32px;
-    border: 2px solid transparent;
-    border-radius: 50%;
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.color-swatch:hover {
-    transform: scale(1.1);
-}
-
-.color-swatch.active {
-    border-color: var(--text-primary);
-    box-shadow: 0 0 0 2px var(--bg-card);
-}
-
-/* Danger button */
-.btn-danger {
-    padding: 10px 20px;
-    background: #ef4444;
-    border: none;
-    border-radius: 8px;
-    color: white;
-    font-size: 14px;
-    font-weight: 500;
-    font-family: inherit;
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.btn-danger:hover {
-    background: #dc2626;
-}
-
-/* Footer */
-.footer {
-    padding: 12px 24px;
-    text-align: center;
-    font-size: 11px;
-    color: var(--text-muted);
-    background: var(--bg-secondary);
-    border-top: 1px solid var(--border-color);
-}
-
-/* Scrollbar styling */
-.main-content::-webkit-scrollbar {
-    width: 6px;
-}
-
-.main-content::-webkit-scrollbar-track {
-    background: var(--bg-primary);
-}
-
-.main-content::-webkit-scrollbar-thumb {
-    background: var(--border-color);
-    border-radius: 3px;
-}
-
-.main-content::-webkit-scrollbar-thumb:hover {
-    background: var(--text-muted);
-}
-
-/* Responsive adjustments */
-@media (max-width: 480px) {
-    .header {
-        padding: 12px 16px;
-    }
-
-    .logo-text {
-        font-size: 14px;
-    }
-
-    .home-screen {
-        padding: 24px 16px;
-    }
-
-    .home-title {
-        font-size: 28px;
-    }
-
-    .input-card {
-        padding: 16px;
-    }
-
-    .modal {
-        margin: 16px;
-    }
-}
-
-/* Loading state */
-.loading {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 40px;
-}
-
-.loading::after {
-    content: '';
-    width: 32px;
-    height: 32px;
-    border: 3px solid var(--border-color);
-    border-top-color: var(--accent);
-    border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-    to { transform: rotate(360deg); }
-}
-
-/* Toast notification */
-.toast {
-    position: fixed;
-    bottom: 24px;
-    left: 50%;
-    transform: translateX(-50%);
-    padding: 12px 24px;
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    color: var(--text-primary);
-    font-size: 13px;
-    font-weight: 500;
-    z-index: 2000;
-    animation: toastIn 0.3s ease;
-}
-
-.toast.error {
-    border-color: #ef4444;
-}
-
-@keyframes toastIn {
-    from {
-        opacity: 0;
-        transform: translateX(-50%) translateY(20px);
-    }
-    to {
-        opacity: 1;
-        transform: translateX(-50%) translateY(0);
-    }
+.back-btn.visible {
+    display: inline-block;
 }
 </style>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
 </head>
 <body>
-    <!-- Background ambient glow -->
-    <div class="ambient-bg">
-        <div class="ambient-orb orb-1"></div>
-        <div class="ambient-orb orb-2"></div>
-        <div class="ambient-orb orb-3"></div>
+<div class="app">
+    <h1>DRIVEWATCH</h1>
+
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="youtube">YouTube</button>
+        <button class="tab-btn" data-tab="netflix">Netflix</button>
     </div>
 
-    <!-- Main app -->
-    <div class="app-container">
-        <!-- Header -->
-        <header class="header">
-            <div class="logo">
-                <svg class="logo-icon" viewBox="0 0 40 40" fill="none">
-                    <circle cx="20" cy="20" r="18" stroke="currentColor" stroke-width="2" fill="none"/>
-                    <polygon points="16,12 16,28 28,20" fill="currentColor"/>
-                </svg>
-                <span class="logo-text">DRIVE<span class="logo-accent">WATCH</span></span>
-            </div>
-            <div class="header-actions">
-                <button class="icon-btn" id="btn-settings" title="Settings">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
-                    </svg>
-                </button>
-                <button class="icon-btn" id="btn-fullscreen" title="Fullscreen">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
-                        <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
-                    </svg>
-                </button>
-            </div>
-        </header>
-
-        <!-- Bypass Status Bar -->
-        <div class="bypass-bar" id="bypass-bar">
-            <div class="bypass-indicator">
-                <div class="bypass-dot" id="bypass-dot"></div>
-                <span class="bypass-label" id="bypass-label">Speed Bypass: OFF</span>
-            </div>
-            <div class="bypass-controls">
-                <button class="btn-toggle" id="btn-bypass-toggle">
-                    <span class="toggle-track" id="toggle-track">
-                        <span class="toggle-thumb" id="toggle-thumb"></span>
-                    </span>
-                </button>
-            </div>
+    <div class="input-area active" id="youtube-area">
+        <h3>Paste a YouTube link</h3>
+        <div class="input-row">
+            <input type="text" id="youtube-input" placeholder="https://youtube.com/watch?v=...">
+            <button class="btn-play" id="youtube-play">Play</button>
         </div>
-
-        <!-- Content Area -->
-        <main class="main-content" id="main-content">
-            <!-- Landing / Home Screen -->
-            <div class="home-screen" id="home-screen">
-                <div class="home-hero">
-                    <h1 class="home-title">Watch <span class="title-accent">Anything</span></h1>
-                    <p class="home-subtitle">While your Tesla drives itself</p>
-                </div>
-
-                <!-- Source Selector Tabs -->
-                <div class="source-tabs">
-                    <button class="tab-btn active" data-source="youtube">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
-                        YouTube
-                    </button>
-                    <button class="tab-btn" data-source="netflix">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M5.813 5.106l-1.06 1.06L11.2 17.52V22h1.6V17.52l6.446-11.354-1.06-1.06L11.2 15.414 5.813 5.106z"/></svg>
-                        Netflix
-                    </button>
-                    <button class="tab-btn" data-source="custom">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
-                            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
-                        </svg>
-                        Custom URL
-                    </button>
-                </div>
-
-                <!-- YouTube Input -->
-                <div class="input-section active" id="section-youtube">
-                    <div class="input-card">
-                        <div class="input-header">
-                            <h3>YouTube Video</h3>
-                            <span class="input-hint">Paste any YouTube link or video ID</span>
-                        </div>
-                        <div class="input-row">
-                            <input type="text" class="text-input" id="youtube-input" placeholder="https://youtube.com/watch?v=...">
-                            <button class="btn-primary" id="btn-youtube-go">
-                                Play
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-                            </button>
-                        </div>
-                        <div class="playlists-section">
-                            <h4>Your Playlists</h4>
-                            <div class="playlist-list" id="youtube-playlists"></div>
-                            <button class="btn-text" id="btn-add-yt-playlist">+ Add Playlist</button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Netflix Input -->
-                <div class="input-section" id="section-netflix">
-                    <div class="input-card">
-                        <div class="input-header">
-                            <h3>Netflix</h3>
-                            <span class="input-hint">Paste a Netflix show or movie URL</span>
-                        </div>
-                        <div class="input-row">
-                            <input type="text" class="text-input" id="netflix-input" placeholder="https://www.netflix.com/title/...">
-                            <button class="btn-primary" id="btn-netflix-go">
-                                Play
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-                            </button>
-                        </div>
-                        <div class="quick-links">
-                            <h4>Quick Links</h4>
-                            <div class="quick-link-list" id="netflix-quicklinks"></div>
-                            <button class="btn-text" id="btn-add-nf-link">+ Add Link</button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Custom URL Input -->
-                <div class="input-section" id="section-custom">
-                    <div class="input-card">
-                        <div class="input-header">
-                            <h3>Browse & Play</h3>
-                            <span class="input-hint">Browse YouTube or Netflix, then click any video</span>
-                        </div>
-                        <div style="display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;">
-                            <button class="btn-primary" id="btn-browse-youtube" style="flex: 1; min-width: 140px;">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="margin-right: 8px;"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
-                                Browse YouTube
-                            </button>
-                            <button class="btn-primary" id="btn-browse-netflix" style="flex: 1; min-width: 140px;">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="margin-right: 8px;"><path d="M5.813 5.106l-1.06 1.06L11.2 17.52V22h1.6V17.52l6.446-11.354-1.06-1.06L11.2 15.414 5.813 5.106z"/></svg>
-                                Browse Netflix
-                            </button>
-                        </div>
-                        <div class="input-header" style="margin-top: 8px;">
-                            <h3>Direct Video Link</h3>
-                            <span class="input-hint">Paste a video URL to play immediately</span>
-                        </div>
-                        <div class="input-row">
-                            <input type="text" class="text-input" id="custom-input" placeholder="https://youtube.com/watch?v=...">
-                            <button class="btn-primary" id="btn-custom-go">
-                                Play
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Player Screen (hidden initially) -->
-            <div class="player-screen" id="player-screen" style="display:none;">
-                <div class="player-toolbar">
-                    <button class="btn-back" id="btn-back">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <polyline points="15 18 9 12 15 6"/>
-                        </svg>
-                        Back
-                    </button>
-                    <span class="player-title" id="player-title"></span>
-                    <div class="player-actions">
-                        <button class="icon-btn" id="btn-pip" title="Picture-in-Picture">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><rect x="11" y="9" width="10" height="8" rx="1" ry="1"/>
-                            </svg>
-                        </button>
-                    </div>
-                </div>
-                <div class="player-viewport">
-                    <iframe class="video-frame" id="video-frame" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
-                    <!-- Hidden bypass video -->
-                    <iframe class="bypass-frame" id="bypass-frame" src="" allow="autoplay; encrypted-media" style="pointer-events:none;"></iframe>
-                </div>
-            </div>
-        </main>
-
-        <!-- Settings Modal -->
-        <div class="modal-overlay" id="modal-settings">
-            <div class="modal">
-                <div class="modal-header">
-                    <h2>Settings</h2>
-                    <button class="icon-btn modal-close" id="btn-close-settings">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-                        </svg>
-                    </button>
-                </div>
-                <div class="modal-body">
-                    <div class="setting-group">
-                        <h3>Video</h3>
-                        <div class="setting-item">
-                            <label>Video Quality</label>
-                            <select class="text-input" id="setting-quality">
-                                <option value="auto">Auto</option>
-                                <option value="1080">1080p</option>
-                                <option value="720">720p</option>
-                                <option value="480">480p</option>
-                            </select>
-                        </div>
-                        <div class="setting-item">
-                            <label>Autoplay</label>
-                            <div class="toggle-wrap">
-                                <button class="btn-toggle setting-toggle" id="setting-autoplay">
-                                    <span class="toggle-track">
-                                        <span class="toggle-thumb"></span>
-                                    </span>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="setting-group">
-                        <h3>Bypass</h3>
-                        <div class="setting-item">
-                            <label>Background Video</label>
-                            <span class="setting-desc">Muted video to trick speed detection</span>
-                            <div class="toggle-wrap">
-                                <button class="btn-toggle setting-toggle" id="setting-bgvideo">
-                                    <span class="toggle-track">
-                                        <span class="toggle-thumb"></span>
-                                    </span>
-                                </button>
-                            </div>
-                        </div>
-                        <div class="setting-item">
-                            <label>Bypass Source</label>
-                            <select class="text-input" id="setting-bgsource">
-                                <option value="tesla">Tesla Video Test</option>
-                                <option value="muted">Muted Tone (440Hz)</option>
-                                <option value="black">Solid Black</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="setting-group">
-                        <h3>Appearance</h3>
-                        <div class="setting-item">
-                            <label>Accent Color</label>
-                            <div class="color-options">
-                                <button class="color-swatch active" data-color="blue" style="background: #3b82f6;"></button>
-                                <button class="color-swatch" data-color="red" style="background: #ef4444;"></button>
-                                <button class="color-swatch" data-color="green" style="background: #22c55e;"></button>
-                                <button class="color-swatch" data-color="purple" style="background: #8b5cf6;"></button>
-                                <button class="color-swatch" data-color="orange" style="background: #f97316;"></button>
-                                <button class="color-swatch" data-color="teal" style="background: #14b8a6;"></button>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="setting-group">
-                        <h3>Data</h3>
-                        <button class="btn-danger" id="btn-clear-data">Clear All Data</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Add Playlist Modal -->
-        <div class="modal-overlay" id="modal-add">
-            <div class="modal">
-                <div class="modal-header">
-                    <h2 id="modal-add-title">Add</h2>
-                    <button class="icon-btn modal-close" id="btn-close-add">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-                        </svg>
-                    </button>
-                </div>
-                <div class="modal-body">
-                    <div class="input-row">
-                        <input type="text" class="text-input" id="modal-add-input" placeholder="Enter URL...">
-                        <button class="btn-primary" id="btn-modal-add-go">Add</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Footer -->
-        <footer class="footer">
-            <span>DRIVEWATCH v1.0 — Built for the road</span>
-        </footer>
     </div>
 
-    <script>
-// DRIVEWATCH - Tesla Video Player Application
-// =============================================
+    <div class="input-area" id="netflix-area">
+        <h3>Paste a Netflix link</h3>
+        <div class="input-row">
+            <input type="text" id="netflix-input" placeholder="https://www.netflix.com/title/...">
+            <button class="btn-play" id="netflix-play">Play</button>
+        </div>
+    </div>
 
+    <button class="back-btn" id="back-btn">← Back</button>
+
+    <div class="player-container" id="player-container">
+        <div class="player-placeholder" id="placeholder">
+            <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <span>Paste a link above to start watching</span>
+        </div>
+        <iframe id="video-frame" style="display:none;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
+    </div>
+</div>
+
+<script>
 (function() {
     'use strict';
 
-    // ==========================================
-    // Configuration & State
-    // ==========================================
-    const STORAGE_PREFIX = 'drivewatch_';
-    let state = {
-        currentTab: 'youtube',
-        isPlaying: false,
-        bypassActive: false,
-        playlists: { youtube: [], netflix: [] },
-        settings: {
-            quality: 'auto',
-            autoplay: false,
-            bgvideo: false,
-            bgsource: 'tesla',
-            accent: 'blue'
-        }
-    };
+    var videoFrame = document.getElementById('video-frame');
+    var placeholder = document.getElementById('placeholder');
+    var backBtn = document.getElementById('back-btn');
+    var youtubeInput = document.getElementById('youtube-input');
+    var netflixInput = document.getElementById('netflix-input');
 
-    // ==========================================
-    // LocalStorage Helpers
-    // ==========================================
-    function saveState() {
-        try {
-            localStorage.setItem(STORAGE_PREFIX + 'playlists', JSON.stringify(state.playlists));
-            localStorage.setItem(STORAGE_PREFIX + 'settings', JSON.stringify(state.settings));
-            localStorage.setItem(STORAGE_PREFIX + 'accent', state.settings.accent);
-        } catch (e) {
-            console.warn('Failed to save state:', e);
-        }
-    }
+    // Tab switching
+    var tabBtns = document.querySelectorAll('.tab-btn');
+    tabBtns.forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            var tab = btn.getAttribute('data-tab');
+            tabBtns.forEach(function(b) { b.classList.remove('active'); });
+            btn.classList.add('active');
 
-    function loadState() {
-        try {
-            const playlists = localStorage.getItem(STORAGE_PREFIX + 'playlists');
-            const settings = localStorage.getItem(STORAGE_PREFIX + 'settings');
-            const accent = localStorage.getItem(STORAGE_PREFIX + 'accent');
-            if (playlists) state.playlists = JSON.parse(playlists);
-            if (settings) state.settings = JSON.parse(settings);
-            if (accent) state.settings.accent = accent;
-        } catch (e) {
-            console.warn('Failed to load state:', e);
-        }
-    }
+            document.getElementById('youtube-area').classList.remove('active');
+            document.getElementById('netflix-area').classList.remove('active');
 
-    // ==========================================
-    // DOM Elements
-    // ==========================================
-    const DOM = {
-        // Bypass bar
-        bypassBar: document.getElementById('bypass-bar'),
-        bypassDot: document.getElementById('bypass-dot'),
-        bypassLabel: document.getElementById('bypass-label'),
-        btnBypassToggle: document.getElementById('btn-bypass-toggle'),
-        toggleTrack: document.getElementById('toggle-track'),
-        toggleThumb: document.getElementById('toggle-thumb'),
+            if (tab === 'youtube') {
+                document.getElementById('youtube-area').classList.add('active');
+            } else {
+                document.getElementById('netflix-area').classList.add('active');
+            }
+        });
+    });
 
-        // Tabs
-        mainContent: document.getElementById('main-content'),
-        homeScreen: document.getElementById('home-screen'),
-        playerScreen: document.getElementById('player-screen'),
-        tabBtns: document.querySelectorAll('.tab-btn'),
+    // Back button
+    backBtn.addEventListener('click', function() {
+        stopPlayer();
+    });
 
-        // Input sections
-        sections: {
-            youtube: document.getElementById('section-youtube'),
-            netflix: document.getElementById('section-netflix'),
-            custom: document.getElementById('section-custom')
-        },
-        youtubeInput: document.getElementById('youtube-input'),
-        netflixInput: document.getElementById('netflix-input'),
-        customInput: document.getElementById('custom-input'),
-        btnYoutubeGo: document.getElementById('btn-youtube-go'),
-        btnNetflixGo: document.getElementById('btn-netflix-go'),
-        btnCustomGo: document.getElementById('btn-custom-go'),
-        btnBrowseYoutube: document.getElementById('btn-browse-youtube'),
-        btnBrowseNetflix: document.getElementById('btn-browse-netflix'),
-
-        // Playlists
-        youtubePlaylists: document.getElementById('youtube-playlists'),
-        netflixQuicklinks: document.getElementById('netflix-quicklinks'),
-        btnAddYtPlaylist: document.getElementById('btn-add-yt-playlist'),
-        btnAddNfLink: document.getElementById('btn-add-nf-link'),
-
-        // Player
-        playerTitle: document.getElementById('player-title'),
-        videoFrame: document.getElementById('video-frame'),
-        bypassFrame: document.getElementById('bypass-frame'),
-        btnBack: document.getElementById('btn-back'),
-        btnFullscreen: document.getElementById('btn-fullscreen'),
-        btnPip: document.getElementById('btn-pip'),
-
-        // Settings modal
-        modalSettings: document.getElementById('modal-settings'),
-        btnSettings: document.getElementById('btn-settings'),
-        btnCloseSettings: document.getElementById('btn-close-settings'),
-        settingQuality: document.getElementById('setting-quality'),
-        settingAutoplay: document.getElementById('setting-autoplay'),
-        settingBgvideo: document.getElementById('setting-bgvideo'),
-        settingBgsource: document.getElementById('setting-bgsource'),
-        colorSwatches: document.querySelectorAll('.color-swatch'),
-        btnClearData: document.getElementById('btn-clear-data'),
-
-        // Add playlist modal
-        modalAdd: document.getElementById('modal-add'),
-        modalAddTitle: document.getElementById('modal-add-title'),
-        modalAddInput: document.getElementById('modal-add-input'),
-        btnCloseAdd: document.getElementById('btn-close-add'),
-        btnModalAddGo: document.getElementById('btn-modal-add-go'),
-
-        // Header
-        logo: document.querySelector('.logo'),
-        logoIcon: document.querySelector('.logo-icon'),
-        logoText: document.querySelector('.logo-text'),
-        logoAccent: document.querySelector('.logo-accent')
-    };
-
-    // ==========================================
-    // Utility Functions
-    // ==========================================
-    function extractYouTubeId(input) {
-        if (!input) return null;
-        const patterns = [
-            /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/,
-            /^([a-zA-Z0-9_-]{11})$/
-        ];
-        for (const pattern of patterns) {
-            const match = input.match(pattern);
-            if (match) return match[1];
-        }
+    function getYoutubeId(url) {
+        // Handle various YouTube URL formats
+        var match = url.match(/(?:youtube\.com\/watch\?v=|youtube\.com\/embed\/|youtube\.com\/shorts\/|youtube\.com\/v\/|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+        if (match) return match[1];
+        // If it's just an 11-char ID
+        if (/^[a-zA-Z0-9_-]{11}$/.test(url)) return url;
         return null;
     }
 
-    function isNetflixUrl(input) {
-        return /(?:netflix\.com\/(?:title|watch)\/)/.test(input);
-    }
-
-    function parseNetflixId(input) {
-        if (!input) return null;
-        const match = input.match(/netflix\.com\/(?:title|watch)\/(\d+)/);
-        return match ? match[1] : null;
-    }
-
-    function showToast(message, isError = false) {
-        // Remove existing toast
-        const existing = document.querySelector('.toast');
-        if (existing) existing.remove();
-
-        const toast = document.createElement('div');
-        toast.className = 'toast' + (isError ? ' error' : '');
-        toast.textContent = message;
-        document.body.appendChild(toast);
-
-        setTimeout(() => {
-            if (toast.parentNode) toast.remove();
-        }, 3000);
-    }
-
-    function getBypassUrl(source) {
-        switch (source) {
-            case 'tesla':
-                return 'https://tesla.com/videos/test-drive';
-            case 'muted':
-                return 'data:text/html,<html><body style="margin:0;background:#000"><canvas id="c" width="1" height="1"></canvas><script>const c=document.getElementById("c");const ctx=c.getContext("2d");const o=new AudioContext();const s=o.createOscillator();const g=o.createGain();s.frequency.value=440;g.gain.value=0;s.connect(g);g.connect(o.destination);s.start();<\/script></body></html>';
-            case 'black':
-                return 'data:text/html,<html><body style="margin:0;background:#000;width:100%;height:100%"></body></html>';
-            default:
-                return '';
-        }
-    }
-
-    // ==========================================
-    // Tab Switching
-    // ==========================================
-    function switchTab(source) {
-        state.currentTab = source;
-
-        // Update tab buttons
-        DOM.tabBtns.forEach(btn => {
-            if (btn.dataset.source === source) {
-                btn.classList.add('active');
-            } else {
-                btn.classList.remove('active');
-            }
-        });
-
-        // Update input sections
-        Object.keys(DOM.sections).forEach(key => {
-            if (key === source) {
-                DOM.sections[key].classList.add('active');
-            } else {
-                DOM.sections[key].classList.remove('active');
-            }
-        });
-    }
-
-    // ==========================================
-    // Playlist Management
-    // ==========================================
-    function renderPlaylists() {
-        // YouTube playlists
-        if (DOM.youtubePlaylists) {
-            DOM.youtubePlaylists.innerHTML = '';
-            state.playlists.youtube.forEach((item, index) => {
-                const div = document.createElement('div');
-                div.className = 'playlist-item';
-                div.innerHTML = `
-                    <span class="playlist-item-title">${escapeHtml(item.name || item.url)}</span>
-                    <button class="playlist-item-remove" data-index="${index}" data-type="youtube">×</button>
-                `;
-                div.addEventListener('click', (e) => {
-                    if (!e.target.classList.contains('playlist-item-remove')) {
-                        loadYouTubePlaylist(item.url);
-                    }
-                });
-                DOM.youtubePlaylists.appendChild(div);
-            });
-        }
-
-        // Netflix quick links
-        if (DOM.netflixQuicklinks) {
-            DOM.netflixQuicklinks.innerHTML = '';
-            state.playlists.netflix.forEach((item, index) => {
-                const div = document.createElement('div');
-                div.className = 'playlist-item';
-                div.innerHTML = `
-                    <span class="playlist-item-title">${escapeHtml(item.name || item.url)}</span>
-                    <button class="playlist-item-remove" data-index="${index}" data-type="netflix">×</button>
-                `;
-                div.addEventListener('click', (e) => {
-                    if (!e.target.classList.contains('playlist-item-remove')) {
-                        loadNetflix(item.url);
-                    }
-                });
-                DOM.netflixQuicklinks.appendChild(div);
-            });
-        }
-
-        saveState();
-    }
-
-    function escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
-    }
-
-    function removePlaylistItem(type, index) {
-        state.playlists[type].splice(index, 1);
-        renderPlaylists();
-        showToast('Removed from list');
-    }
-
-    // ==========================================
-    // Player Functions
-    // ==========================================
-    function loadYouTubePlaylist(url) {
-        const videoId = extractYouTubeId(url);
-        if (!videoId) {
-            showToast('Invalid YouTube URL', true);
-            return;
-        }
-        const embedUrl = `https://www.youtube.com/embed/${videoId}?autoplay=1&modestbranding=1&rel=0&mute=1`;
-        startPlayer(embedUrl, 'YouTube Video');
-    }
-
-    function loadNetflix(url) {
-        const netflixId = parseNetflixId(url);
-        if (!netflixId) {
-            showToast('Invalid Netflix URL', true);
-            return;
-        }
-        // Use Netflix embed URL format
-        const embedUrl = `https://www.netflix.com/title/${netflixId}`;
-        startPlayer(embedUrl, 'Netflix');
-    }
-
-    function loadCustomUrl(url) {
-        if (!url) {
-            showToast('Please enter a URL', true);
-            return;
-        }
-        
-        // Detect YouTube URLs and convert to embed format
-        const ytId = extractYouTubeId(url);
-        if (ytId) {
-            startPlayer(`https://www.youtube.com/embed/${ytId}?autoplay=1&modestbranding=1&rel=0&mute=1`, 'YouTube Video');
-            return;
-        }
-        
-        // Detect Netflix URLs and convert to watch format
-        const nfMatch = url.match(/netflix\.com\/(?:title|watch)\/(\d+)/);
-        if (nfMatch) {
-            startPlayer(`https://www.netflix.com/watch/${nfMatch[1]}`, 'Netflix');
-            return;
-        }
-        
-        // For YouTube website, load the full YouTube site (not empty embed)
-        // The iframe watcher will detect video clicks and auto-convert to embed
-        if (url.includes('youtube.com') || url === 'youtube') {
-            startPlayer('https://www.youtube.com', 'YouTube');
-            return;
-        }
-        
-        // For Netflix, try loading watch format
-        if (url.includes('netflix.com') || url === 'netflix') {
-            startPlayer('https://www.netflix.com/', 'Netflix');
-            return;
-        }
-        
-        // For other URLs, try to load directly
-        let loadUrl = url;
-        if (!loadUrl.startsWith('http://') && !loadUrl.startsWith('https://')) {
-            loadUrl = 'https://' + loadUrl;
-        }
-        startPlayer(loadUrl, 'Custom URL');
-    }
-
-    // Watch iframe URL for YouTube navigation
-    let lastIframeSrc = '';
-    let iframeWatcher = null;
-
-    function startIframeWatcher() {
-        if (iframeWatcher) clearInterval(iframeWatcher);
-        iframeWatcher = setInterval(() => {
-            if (!state.isPlaying) return;
-            const currentSrc = DOM.videoFrame.src;
-            if (currentSrc === lastIframeSrc || !currentSrc) return;
-            lastIframeSrc = currentSrc;
-            
-            // Check for YouTube watch URL
-            const ytWatchMatch = currentSrc.match(/youtube\.com\/watch\?v=([a-zA-Z0-9_-]{11})/);
-            if (ytWatchMatch) {
-                const videoId = ytWatchMatch[1];
-                loadYouTubeVideo(videoId);
-                return;
-            }
-            
-            // Check for youtu.be short URL
-            const ytShortMatch = currentSrc.match(/youtu\.be\/([a-zA-Z0-9_-]{11})/);
-            if (ytShortMatch) {
-                const videoId = ytShortMatch[1];
-                loadYouTubeVideo(videoId);
-                return;
-            }
-            
-            // Check for YouTube Shorts
-            const ytShortsMatch = currentSrc.match(/youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/);
-            if (ytShortsMatch) {
-                const videoId = ytShortsMatch[1];
-                loadYouTubeVideo(videoId);
-                return;
-            }
-        }, 1000);
-    }
-
-    function startPlayer(url, title) {
-        // Set player URL
-        DOM.videoFrame.src = url;
-        DOM.playerTitle.textContent = title;
-        lastIframeSrc = url;
-
-        // Switch to player view
-        DOM.homeScreen.style.display = 'none';
-        DOM.playerScreen.classList.add('active');
-        state.isPlaying = true;
-
-        // Start watching iframe URL for navigation
-        startIframeWatcher();
-
-        // Activate bypass if enabled
-        if (state.settings.bgvideo || state.bypassActive) {
-            activateBypass();
-        }
+    function loadVideo(src) {
+        videoFrame.src = src;
+        videoFrame.style.display = 'block';
+        placeholder.style.display = 'none';
+        backBtn.classList.add('visible');
     }
 
     function stopPlayer() {
-        // Clear iframe
-        DOM.videoFrame.src = '';
-        lastIframeSrc = '';
-        if (iframeWatcher) {
-            clearInterval(iframeWatcher);
-            iframeWatcher = null;
-        }
-
-        // Switch back to home
-        DOM.playerScreen.classList.remove('active');
-        DOM.homeScreen.style.display = 'block';
-        state.isPlaying = false;
-        state.bypassActive = false;
-
-        // Update bypass UI
-        updateBypassUI();
-
-        // Exit fullscreen/pip if active
-        if (document.fullscreenElement) {
-            document.exitFullscreen().catch(() => {});
-        }
-        if (document.pictureInPictureElement) {
-            document.exitPictureInPicture().catch(() => {});
-        }
+        videoFrame.src = '';
+        videoFrame.style.display = 'none';
+        placeholder.style.display = 'flex';
+        backBtn.classList.remove('visible');
     }
 
-    function activateBypass() {
-        const bypassUrl = getBypassUrl(state.settings.bgsource);
-        if (bypassUrl) {
-            DOM.bypassFrame.src = bypassUrl;
-            state.bypassActive = true;
-            updateBypassUI();
-        }
-    }
-
-    function deactivateBypass() {
-        DOM.bypassFrame.src = '';
-        state.bypassActive = false;
-        updateBypassUI();
-    }
-
-    function updateBypassUI() {
-        if (state.bypassActive) {
-            DOM.bypassDot.classList.add('active');
-            DOM.bypassLabel.textContent = 'Speed Bypass: ON';
-        } else {
-            DOM.bypassDot.classList.remove('active');
-            DOM.bypassLabel.textContent = 'Speed Bypass: OFF';
-        }
-    }
-
-    // ==========================================
-    // Settings Functions
-    // ==========================================
-    function applyAccentColor(color) {
-        document.documentElement.setAttribute('data-color', color);
-        state.settings.accent = color;
-        saveState();
-
-        // Update swatch active state
-        DOM.colorSwatches.forEach(swatch => {
-            if (swatch.dataset.color === color) {
-                swatch.classList.add('active');
-            } else {
-                swatch.classList.remove('active');
-            }
-        });
-    }
-
-    function updateToggleState(element, value) {
-        if (value) {
-            element.setAttribute('aria-pressed', 'true');
-        } else {
-            element.setAttribute('aria-pressed', 'false');
-        }
-    }
-
-    function toggleFullscreen() {
-        if (!document.fullscreenElement) {
-            document.documentElement.requestFullscreen().catch(() => {
-                showToast('Fullscreen not supported', true);
-            });
-        } else {
-            document.exitFullscreen().catch(() => {});
-        }
-    }
-
-    async function togglePip() {
+    function extractTitle(url) {
         try {
-            if (document.pictureInPictureElement) {
-                await document.exitPictureInPicture();
-            } else if (DOM.videoFrame.src) {
-                await DOM.videoFrame.requestPictureInPicture();
-            }
-        } catch (e) {
-            showToast('PiP not available', true);
-        }
+            var m = url.match(/[&?]v=([a-zA-Z0-9_-]{11})/);
+            if (m) return 'YouTube Video';
+            var nf = url.match(/title\/(\d+)/);
+            if (nf) return 'Netflix Title';
+        } catch(e) {}
+        return 'Video';
     }
 
-    function clearAllData() {
-        if (confirm('Clear all playlists and settings?')) {
-            localStorage.removeItem(STORAGE_PREFIX + 'playlists');
-            localStorage.removeItem(STORAGE_PREFIX + 'settings');
-            localStorage.removeItem(STORAGE_PREFIX + 'accent');
-            state.playlists = { youtube: [], netflix: [] };
-            state.settings = {
-                quality: 'auto',
-                autoplay: false,
-                bgvideo: false,
-                bgsource: 'tesla',
-                accent: 'blue'
-            };
-            renderPlaylists();
-            applySettingsToUI();
-            applyAccentColor('blue');
-            showToast('All data cleared');
-        }
-    }
+    // YouTube play
+    document.getElementById('youtube-play').addEventListener('click', function() {
+        var url = youtubeInput.value.trim();
+        if (!url) return;
 
-    function applySettingsToUI() {
-        // Quality
-        if (DOM.settingQuality) {
-            DOM.settingQuality.value = state.settings.quality;
+        var videoId = getYoutubeId(url);
+        if (!videoId) {
+            alert('Could not find a valid YouTube video ID. Please check the URL.');
+            return;
         }
 
-        // Autoplay toggle
-        if (DOM.settingAutoplay) {
-            updateToggleState(DOM.settingAutoplay, state.settings.autoplay);
+        // Use embed URL with autoplay and mute (required for Tesla/WebKit)
+        loadVideo('https://www.youtube.com/embed/' + videoId + '?autoplay=1&mute=1');
+    });
+
+    // Enter key for YouTube
+    youtubeInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') document.getElementById('youtube-play').click();
+    });
+
+    // Netflix play
+    document.getElementById('netflix-play').addEventListener('click', function() {
+        var url = netflixInput.value.trim();
+        if (!url) return;
+
+        // Try to extract title ID
+        var titleMatch = url.match(/\/title\/(\d+)/);
+        if (titleMatch) {
+            loadVideo('https://www.netflix.com/watch/' + titleMatch[1]);
+        } else {
+            // Use the URL as-is
+            loadVideo(url);
         }
+    });
 
-        // Background video toggle
-        if (DOM.settingBgvideo) {
-            updateToggleState(DOM.settingBgvideo, state.settings.bgvideo);
-        }
-
-        // Background source
-        if (DOM.settingBgsource) {
-            DOM.settingBgsource.value = state.settings.bgsource;
-        }
-
-        // Accent color
-        applyAccentColor(state.settings.accent);
-    }
-
-    // ==========================================
-    // Event Listeners
-    // ==========================================
-    function setupEventListeners() {
-        // Tab switching
-        DOM.tabBtns.forEach(btn => {
-            btn.addEventListener('click', () => {
-                switchTab(btn.dataset.source);
-            });
-        });
-
-        // Go buttons
-        DOM.btnYoutubeGo.addEventListener('click', () => {
-            const url = DOM.youtubeInput.value.trim();
-            if (url) {
-                const videoId = extractYouTubeId(url);
-                if (videoId) {
-                    loadYouTubeVideo(videoId);
-                } else {
-                    loadYouTubePlaylist(url);
-                }
-                DOM.youtubeInput.value = '';
-            }
-        });
-
-        DOM.btnNetflixGo.addEventListener('click', () => {
-            const url = DOM.netflixInput.value.trim();
-            if (url) {
-                loadNetflix(url);
-                DOM.netflixInput.value = '';
-            }
-        });
-
-        DOM.btnCustomGo.addEventListener('click', () => {
-            const url = DOM.customInput.value.trim();
-            if (url) {
-                loadCustomUrl(url);
-                DOM.customInput.value = '';
-            }
-        });
-
-        // Browse YouTube button
-        DOM.btnBrowseYoutube = document.getElementById('btn-browse-youtube');
-        if (DOM.btnBrowseYoutube) {
-            DOM.btnBrowseYoutube.addEventListener('click', () => {
-                loadCustomUrl('youtube.com');
-            });
-        }
-
-        // Browse Netflix button
-        DOM.btnBrowseNetflix = document.getElementById('btn-browse-netflix');
-        if (DOM.btnBrowseNetflix) {
-            DOM.btnBrowseNetflix.addEventListener('click', () => {
-                loadCustomUrl('netflix.com');
-            });
-        }
-
-        // Enter key on inputs
-        DOM.youtubeInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') DOM.btnYoutubeGo.click();
-        });
-        DOM.netflixInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') DOM.btnNetflixGo.click();
-        });
-        DOM.customInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') DOM.btnCustomGo.click();
-        });
-
-        // Player controls
-        DOM.btnBack.addEventListener('click', stopPlayer);
-        DOM.btnFullscreen.addEventListener('click', toggleFullscreen);
-        DOM.btnPip.addEventListener('click', togglePip);
-
-        // Bypass toggle
-        DOM.btnBypassToggle.addEventListener('click', () => {
-            state.bypassActive = !state.bypassActive;
-            if (state.bypassActive) {
-                activateBypass();
-            } else {
-                deactivateBypass();
-            }
-        });
-
-        // Settings modal
-        DOM.btnSettings.addEventListener('click', () => {
-            DOM.modalSettings.classList.add('active');
-        });
-
-        DOM.btnCloseSettings.addEventListener('click', () => {
-            DOM.modalSettings.classList.remove('active');
-        });
-
-        // Settings controls
-        DOM.settingQuality.addEventListener('change', (e) => {
-            state.settings.quality = e.target.value;
-            saveState();
-            showToast('Quality setting updated');
-        });
-
-        DOM.settingAutoplay.addEventListener('click', () => {
-            state.settings.autoplay = !state.settings.autoplay;
-            updateToggleState(DOM.settingAutoplay, state.settings.autoplay);
-            saveState();
-            showToast(`Autoplay ${state.settings.autoplay ? 'enabled' : 'disabled'}`);
-        });
-
-        DOM.settingBgvideo.addEventListener('click', () => {
-            state.settings.bgvideo = !state.settings.bgvideo;
-            updateToggleState(DOM.settingBgvideo, state.settings.bgvideo);
-            saveState();
-            if (state.isPlaying && state.settings.bgvideo) {
-                activateBypass();
-            } else if (state.isPlaying) {
-                deactivateBypass();
-            }
-            showToast(`Background video ${state.settings.bgvideo ? 'enabled' : 'disabled'}`);
-        });
-
-        DOM.settingBgsource.addEventListener('change', (e) => {
-            state.settings.bgsource = e.target.value;
-            saveState();
-            if (state.bypassActive) {
-                activateBypass();
-            }
-        });
-
-        // Color swatches
-        DOM.colorSwatches.forEach(swatch => {
-            swatch.addEventListener('click', () => {
-                applyAccentColor(swatch.dataset.color);
-                showToast(`Accent color changed to ${swatch.dataset.color}`);
-            });
-        });
-
-        // Clear data
-        DOM.btnClearData.addEventListener('click', clearAllData);
-
-        // Add playlist modal
-        DOM.btnAddYtPlaylist.addEventListener('click', () => {
-            DOM.modalAddTitle.textContent = 'Add YouTube Playlist';
-            DOM.modalAddInput.value = '';
-            DOM.modalAddInput.placeholder = 'YouTube URL or video ID...';
-            DOM.modalAdd.classList.add('active');
-            DOM.modalAddInput.focus();
-        });
-
-        DOM.btnAddNfLink.addEventListener('click', () => {
-            DOM.modalAddTitle.textContent = 'Add Netflix Link';
-            DOM.modalAddInput.value = '';
-            DOM.modalAddInput.placeholder = 'Netflix URL...';
-            DOM.modalAdd.classList.add('active');
-            DOM.modalAddInput.focus();
-        });
-
-        DOM.btnCloseAdd.addEventListener('click', () => {
-            DOM.modalAdd.classList.remove('active');
-        });
-
-        DOM.btnModalAddGo.addEventListener('click', () => {
-            const url = DOM.modalAddInput.value.trim();
-            if (!url) {
-                showToast('Please enter a URL', true);
-                return;
-            }
-
-            const title = DOM.modalAddTitle.textContent;
-            if (title.includes('YouTube')) {
-                state.playlists.youtube.push({
-                    name: 'YouTube Video',
-                    url: url
-                });
-            } else if (title.includes('Netflix')) {
-                state.playlists.netflix.push({
-                    name: 'Netflix',
-                    url: url
-                });
-            }
-
-            renderPlaylists();
-            DOM.modalAdd.classList.remove('active');
-            showToast('Added to playlist');
-        });
-
-        // Enter key in add modal
-        DOM.modalAddInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') DOM.btnModalAddGo.click();
-        });
-
-        // Close modals on overlay click
-        DOM.modalSettings.addEventListener('click', (e) => {
-            if (e.target === DOM.modalSettings) {
-                DOM.modalSettings.classList.remove('active');
-            }
-        });
-
-        DOM.modalAdd.addEventListener('click', (e) => {
-            if (e.target === DOM.modalAdd) {
-                DOM.modalAdd.classList.remove('active');
-            }
-        });
-
-        // Playlist item remove buttons (event delegation)
-        document.addEventListener('click', (e) => {
-            if (e.target.classList.contains('playlist-item-remove')) {
-                const index = parseInt(e.target.dataset.index);
-                const type = e.target.dataset.type;
-                removePlaylistItem(type, index);
-            }
-        });
-
-        // Keyboard shortcuts
-        document.addEventListener('keydown', (e) => {
-            // Escape to close modals
-            if (e.key === 'Escape') {
-                if (DOM.modalAdd.classList.contains('active')) {
-                    DOM.modalAdd.classList.remove('active');
-                } else if (DOM.modalSettings.classList.contains('active')) {
-                    DOM.modalSettings.classList.remove('active');
-                }
-            }
-
-            // Backspace to go back in player
-            if (state.isPlaying && e.key === 'Backspace') {
-                e.preventDefault();
-                stopPlayer();
-            }
-
-            // F for fullscreen
-            if (e.key === 'f' && state.isPlaying) {
-                toggleFullscreen();
-            }
-        });
-
-        // Fullscreen change listener
-        document.addEventListener('fullscreenchange', () => {
-            if (!document.fullscreenElement && state.isPlaying) {
-                // Optional: stay in player mode
-            }
-        });
-    }
-
-    // ==========================================
-    // Initialization
-    // ==========================================
-    function init() {
-        // Load saved state
-        loadState();
-
-        // Apply settings to UI
-        applySettingsToUI();
-
-        // Render playlists
-        renderPlaylists();
-
-        // Setup event listeners
-        setupEventListeners();
-
-        // Set initial tab
-        switchTab('youtube');
-
-        console.log('DRIVEWATCH initialized successfully');
-    }
-
-    // Wait for DOM to be ready
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
-    } else {
-        init();
-    }
+    // Enter key for Netflix
+    netflixInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') document.getElementById('netflix-play').click();
+    });
 })();
 </script>
 </body>

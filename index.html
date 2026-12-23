@@ -1433,7 +1433,7 @@ body {
             showToast('Invalid YouTube URL', true);
             return;
         }
-        const embedUrl = `https://www.youtube.com/embed/${videoId}?autoplay=1&modestbranding=1&rel=0`;
+        const embedUrl = `https://www.youtube.com/embed/${videoId}?autoplay=1&modestbranding=1&rel=0&mute=1`;
         startPlayer(embedUrl, 'YouTube Video');
     }
 
@@ -1468,6 +1468,12 @@ body {
             return;
         }
         
+        // For YouTube website, load embed mode
+        if (url.includes('youtube.com') && !url.includes('embed/')) {
+            startPlayer(`https://www.youtube.com/embed/?`,'YouTube');
+            return;
+        }
+        
         // For other URLs, try to load directly
         let loadUrl = url;
         if (!loadUrl.startsWith('http://') && !loadUrl.startsWith('https://')) {
@@ -1476,15 +1482,57 @@ body {
         startPlayer(loadUrl, 'Custom URL');
     }
 
+    // Watch iframe URL for YouTube navigation
+    let lastIframeSrc = '';
+    let iframeWatcher = null;
+
+    function startIframeWatcher() {
+        if (iframeWatcher) clearInterval(iframeWatcher);
+        iframeWatcher = setInterval(() => {
+            if (!state.isPlaying) return;
+            const currentSrc = DOM.videoFrame.src;
+            if (currentSrc === lastIframeSrc || !currentSrc) return;
+            lastIframeSrc = currentSrc;
+            
+            // Check for YouTube watch URL
+            const ytWatchMatch = currentSrc.match(/youtube\.com\/watch\?v=([a-zA-Z0-9_-]{11})/);
+            if (ytWatchMatch) {
+                const videoId = ytWatchMatch[1];
+                loadYouTubeVideo(videoId);
+                return;
+            }
+            
+            // Check for youtu.be short URL
+            const ytShortMatch = currentSrc.match(/youtu\.be\/([a-zA-Z0-9_-]{11})/);
+            if (ytShortMatch) {
+                const videoId = ytShortMatch[1];
+                loadYouTubeVideo(videoId);
+                return;
+            }
+            
+            // Check for YouTube Shorts
+            const ytShortsMatch = currentSrc.match(/youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/);
+            if (ytShortsMatch) {
+                const videoId = ytShortsMatch[1];
+                loadYouTubeVideo(videoId);
+                return;
+            }
+        }, 1000);
+    }
+
     function startPlayer(url, title) {
         // Set player URL
         DOM.videoFrame.src = url;
         DOM.playerTitle.textContent = title;
+        lastIframeSrc = url;
 
         // Switch to player view
         DOM.homeScreen.style.display = 'none';
         DOM.playerScreen.classList.add('active');
         state.isPlaying = true;
+
+        // Start watching iframe URL for navigation
+        startIframeWatcher();
 
         // Activate bypass if enabled
         if (state.settings.bgvideo || state.bypassActive) {
@@ -1495,6 +1543,11 @@ body {
     function stopPlayer() {
         // Clear iframe
         DOM.videoFrame.src = '';
+        lastIframeSrc = '';
+        if (iframeWatcher) {
+            clearInterval(iframeWatcher);
+            iframeWatcher = null;
+        }
 
         // Switch back to home
         DOM.playerScreen.classList.remove('active');
@@ -1647,7 +1700,12 @@ body {
         DOM.btnYoutubeGo.addEventListener('click', () => {
             const url = DOM.youtubeInput.value.trim();
             if (url) {
-                loadYouTubePlaylist(url);
+                const videoId = extractYouTubeId(url);
+                if (videoId) {
+                    loadYouTubeVideo(videoId);
+                } else {
+                    loadYouTubePlaylist(url);
+                }
                 DOM.youtubeInput.value = '';
             }
         });

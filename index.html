@@ -93,6 +93,20 @@ h1 {
 .btn-play:hover {
     background: #2563eb;
 }
+.btn-browse {
+    padding: 12px 20px;
+    background: #22c55e;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.btn-browse:hover {
+    background: #16a34a;
+}
 .player-container {
     flex: 1;
     position: relative;
@@ -152,10 +166,11 @@ h1 {
 
     <div class="input-area active" id="youtube-area">
         <h3>Paste a YouTube link</h3>
-        <div class="input-row">
+        <div class="input-row" style="margin-bottom: 12px;">
             <input type="text" id="youtube-input" placeholder="https://youtube.com/watch?v=...">
             <button class="btn-play" id="youtube-play">Play</button>
         </div>
+        <button class="btn-browse" id="browse-youtube">Browse YouTube</button>
     </div>
 
     <div class="input-area" id="netflix-area">
@@ -171,7 +186,7 @@ h1 {
     <div class="player-container" id="player-container">
         <div class="player-placeholder" id="placeholder">
             <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-            <span>Paste a link above to start watching</span>
+            <span>Paste a link above or browse YouTube</span>
         </div>
         <iframe id="video-frame" style="display:none;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
     </div>
@@ -186,6 +201,8 @@ h1 {
     var backBtn = document.getElementById('back-btn');
     var youtubeInput = document.getElementById('youtube-input');
     var netflixInput = document.getElementById('netflix-input');
+    var playerContainer = document.getElementById('player-container');
+    var browseBtn = document.getElementById('browse-youtube');
 
     // Tab switching
     var tabBtns = document.querySelectorAll('.tab-btn');
@@ -212,10 +229,8 @@ h1 {
     });
 
     function getYoutubeId(url) {
-        // Handle various YouTube URL formats
         var match = url.match(/(?:youtube\.com\/watch\?v=|youtube\.com\/embed\/|youtube\.com\/shorts\/|youtube\.com\/v\/|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
         if (match) return match[1];
-        // If it's just an 11-char ID
         if (/^[a-zA-Z0-9_-]{11}$/.test(url)) return url;
         return null;
     }
@@ -225,6 +240,15 @@ h1 {
         videoFrame.style.display = 'block';
         placeholder.style.display = 'none';
         backBtn.classList.add('visible');
+        videoFrame.classList.remove('browse-mode');
+    }
+
+    function loadBrowseYoutube() {
+        videoFrame.src = 'https://www.youtube.com';
+        videoFrame.style.display = 'block';
+        videoFrame.classList.add('browse-mode');
+        placeholder.style.display = 'none';
+        backBtn.classList.add('visible');
     }
 
     function stopPlayer() {
@@ -232,17 +256,24 @@ h1 {
         videoFrame.style.display = 'none';
         placeholder.style.display = 'flex';
         backBtn.classList.remove('visible');
+        videoFrame.classList.remove('browse-mode');
     }
 
-    function extractTitle(url) {
-        try {
-            var m = url.match(/[&?]v=([a-zA-Z0-9_-]{11})/);
-            if (m) return 'YouTube Video';
-            var nf = url.match(/title\/(\d+)/);
-            if (nf) return 'Netflix Title';
-        } catch(e) {}
-        return 'Video';
-    }
+    // Watch iframe URL changes for browse mode
+    var lastBrowseSrc = '';
+    setInterval(function() {
+        if (videoFrame.classList.contains('browse-mode') && videoFrame.src) {
+            var src = videoFrame.src;
+            if (src !== lastBrowseSrc) {
+                lastBrowseSrc = src;
+                var videoId = getYoutubeId(src);
+                if (videoId && src.indexOf('/watch') !== -1) {
+                    // User clicked a video, switch to embed player
+                    loadVideo('https://www.youtube.com/embed/' + videoId + '?autoplay=1&mute=1');
+                }
+            }
+        }
+    }, 500);
 
     // YouTube play
     document.getElementById('youtube-play').addEventListener('click', function() {
@@ -255,13 +286,16 @@ h1 {
             return;
         }
 
-        // Use embed URL with autoplay and mute (required for Tesla/WebKit)
         loadVideo('https://www.youtube.com/embed/' + videoId + '?autoplay=1&mute=1');
     });
 
-    // Enter key for YouTube
     youtubeInput.addEventListener('keypress', function(e) {
         if (e.key === 'Enter') document.getElementById('youtube-play').click();
+    });
+
+    // Browse YouTube
+    browseBtn.addEventListener('click', function() {
+        loadBrowseYoutube();
     });
 
     // Netflix play
@@ -269,17 +303,14 @@ h1 {
         var url = netflixInput.value.trim();
         if (!url) return;
 
-        // Try to extract title ID
         var titleMatch = url.match(/\/title\/(\d+)/);
         if (titleMatch) {
             loadVideo('https://www.netflix.com/watch/' + titleMatch[1]);
         } else {
-            // Use the URL as-is
             loadVideo(url);
         }
     });
 
-    // Enter key for Netflix
     netflixInput.addEventListener('keypress', function(e) {
         if (e.key === 'Enter') document.getElementById('netflix-play').click();
     });

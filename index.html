@@ -1056,7 +1056,7 @@ body {
                     </div>
                 </div>
                 <div class="player-viewport">
-                    <iframe class="video-frame" id="video-frame" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>
+                    <iframe class="video-frame" id="video-frame" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
                     <!-- Hidden bypass video -->
                     <iframe class="bypass-frame" id="bypass-frame" src="" allow="autoplay; encrypted-media" style="pointer-events:none;"></iframe>
                 </div>
@@ -1453,7 +1453,27 @@ body {
             showToast('Please enter a URL', true);
             return;
         }
-        startPlayer(url, 'Custom URL');
+        
+        // Detect YouTube URLs and convert to embed format
+        const ytId = extractYouTubeId(url);
+        if (ytId) {
+            startPlayer(`https://www.youtube.com/embed/${ytId}?autoplay=1&modestbranding=1&rel=0&mute=1`, 'YouTube Video');
+            return;
+        }
+        
+        // Detect Netflix URLs and convert to watch format
+        const nfMatch = url.match(/netflix\.com\/(?:title|watch)\/(\d+)/);
+        if (nfMatch) {
+            startPlayer(`https://www.netflix.com/watch/${nfMatch[1]}`, 'Netflix');
+            return;
+        }
+        
+        // For other URLs, try to load directly
+        let loadUrl = url;
+        if (!loadUrl.startsWith('http://') && !loadUrl.startsWith('https://')) {
+            loadUrl = 'https://' + loadUrl;
+        }
+        startPlayer(loadUrl, 'Custom URL');
     }
 
     function startPlayer(url, title) {

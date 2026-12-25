@@ -496,7 +496,7 @@ h1 {
             <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
             <span>Select a service and browse or paste a link</span>
         </div>
-        <iframe id="video-frame" style="display:none;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen sandbox="allow-same-origin allow-scripts allow-popups allow-forms allow-presentation"></iframe>
+        <iframe id="video-frame" style="display:none;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen sandbox="allow-same-origin allow-scripts allow-popups allow-forms allow-presentation allow-top-navigation allow-popups-to-escape-sandbox"></iframe>
     </div>
 </div>
 
@@ -654,32 +654,34 @@ h1 {
 
     // Try external proxy if fetch fails
     var PROXIES = [
+        'https://api.allorigins.win/raw?url=',
         'https://corsproxy.io/?',
         'https://api.codetabs.com/v1/proxy?quest='
     ];
 
     function fetchWithFallback(url) {
+        function tryProxy(index) {
+            if (index >= PROXIES.length) return Promise.reject(new Error('All proxies failed'));
+            var proxyUrl = PROXIES[index] + encodeURIComponent(url);
+            return fetch(proxyUrl, {
+                headers: {
+                    'Accept': 'text/html,application/xhtml+xml',
+                    'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36'
+                }
+            })
+            .then(function(res) {
+                if (!res.ok) throw new Error('Proxy failed: ' + res.status);
+                return res.text();
+            })
+            .catch(function(err) {
+                console.log('Proxy ' + index + ' failed: ' + err.message);
+                return tryProxy(index + 1);
+            });
+        }
         return fetchViaProxy(url).then(function(html) {
             return html;
         }).catch(function() {
-            for (var i = 0; i < PROXIES.length; i++) {
-                var proxyUrl = PROXIES[i] + encodeURIComponent(url);
-                return fetch(proxyUrl, {
-                    headers: {
-                        'Accept': 'text/html,application/xhtml+xml',
-                        'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36'
-                    }
-                })
-                .then(function(res) {
-                    if (!res.ok) throw new Error('Proxy failed: ' + res.status);
-                    return res.text();
-                })
-                .catch(function() {
-                    if (i < PROXIES.length - 1) throw new Error('Continue to next proxy');
-                    throw new Error('All proxies failed');
-                });
-            }
-            throw new Error('No proxies available');
+            return tryProxy(0);
         });
     }
 
@@ -734,18 +736,22 @@ h1 {
         // Inject our custom script + notify parent that iframe is ready
         var clickHandler = '<script>' +
             'document.addEventListener("click", function(e) {'
-            '  var target = e.target;'  
+            '  var target = e.target;'
             '  // Walk up to find clickable video items'
-            '  while (target && target !== document.body) {'
-            '    if (target.tagName === "A" || target.tagName === "BUTTON" || target.tagName === "DIV") {'
-            '      var href = target.getAttribute("href") || "";'  
-            '      if (href && (href.indexOf("/watch/") !== -1 || href.indexOf("/movie/") !== -1 || href.indexOf("/series/") !== -1 || href.indexOf("/title/") !== -1)) {'
-            '        window.parent.postMessage({type:"link_click", url: href}, "*");'
-            '      }'
-            '      if (target.getAttribute("data-video-id") || target.getAttribute("data-netflix-id")) {'
-            '        var id = target.getAttribute("data-video-id") || target.getAttribute("data-netflix-id");'
-            '        window.parent.postMessage({type:"video_click", id: id}, "*");'
-            '      }'
+            '  while (target && target !== document.body && target !== document.documentElement) {'
+            '    var href = target.getAttribute && target.getAttribute("href");'
+            '    var dataVideoId = target.getAttribute && target.getAttribute("data-video-id");'
+            '    var dataNetflixId = target.getAttribute && target.getAttribute("data-netflix-id");'
+            '    var dataVideo = target.getAttribute && target.getAttribute("data-video");'
+            '    if (href && (href.indexOf("http") === 0 || href.indexOf("/watch/") !== -1 || href.indexOf("/movie/") !== -1 || href.indexOf("/series/") !== -1 || href.indexOf("/title/") !== -1 || href.indexOf("/atv") !== -1 || href.indexOf("/episode") !== -1 || href.indexOf("/detail/") !== -1)) {'
+            '      window.parent.postMessage({type:"link_click", url: href}, "*");'
+            '    }'
+            '    if (dataVideoId || dataNetflixId) {'
+            '      var id = dataVideoId || dataNetflixId;'
+            '      window.parent.postMessage({type:"video_click", id: id}, "*");'
+            '    }'
+            '    if (dataVideo) {'
+            '      window.parent.postMessage({type:"video_click", id: dataVideo}, "*");'
             '    }'
             '    target = target.parentNode;'
             '  }'
@@ -755,6 +761,11 @@ h1 {
             '    playBtn._watched = true;'
             '    setTimeout(function() { window.parent.postMessage({type:"play_clicked"}, "*"); }, 500);'
             '  }'
+            '  // Listen for history changes (SPA navigation)'
+            '  var origPushState = history.pushState;'
+            '  var origReplaceState = history.replaceState;'
+            '  history.pushState = function() { origPushState.apply(history, arguments); window.parent.postMessage({type:"url_change", url: location.href}, "*"); }'
+            '  history.replaceState = function() { origReplaceState.apply(history, arguments); window.parent.postMessage({type:"url_change", url: location.href}, "*"); }'
             '}, true);' +  // capture phase
             '</' + 'script>';
         html = html.replace('</body>', clickHandler + '<script>document.documentElement.style.overflow="auto";window.parent.postMessage({type:"iframe_loaded"},"*");</' + 'script></body>');
@@ -959,67 +970,76 @@ h1 {
         stopPlayer();
     });
 
+    function findVideoElement(iframe) {
+        // Recursively find video or video iframe in an iframe document
+        try {
+            var doc = iframe.contentDocument || iframe.contentWindow.document;
+            if (!doc) return null;
+            
+            // Look for <video> elements
+            var videoEls = doc.querySelectorAll('video');
+            for (var i = 0; i < videoEls.length; i++) {
+                if (videoEls[i].src || videoEls[i].innerHTML || videoEls[i].querySelector('source')) return videoEls[i];
+            }
+            
+            // Look for video player iframes
+            var playerIframes = doc.querySelectorAll('iframe[src]');
+            for (var j = 0; j < playerIframes.length; j++) {
+                var src = playerIframes[j].src || '';
+                if (src.indexOf('player') !== -1 || src.indexOf('embed') !== -1 || src.indexOf('watch') !== -1 || src.indexOf('netflix') !== -1 || src.indexOf('disney') !== -1 || src.indexOf('max.com') !== -1) {
+                    return playerIframes[j];
+                }
+            }
+            
+            // Search nested iframes
+            for (var k = 0; k < playerIframes.length; k++) {
+                var nested = findVideoElement(playerIframes[k]);
+                if (nested) return nested;
+            }
+            
+            return null;
+        } catch(e) {
+            return null;
+        }
+    }
+    
     fullscreenBtn.addEventListener('click', function() {
         if (!document.fullscreenElement) {
-            // Try fullscreen in priority order:
-            // 1. Video element inside srcdoc iframe (same-origin)
-            // 2. Video iframe inside srcdoc (cross-origin video)
-            // 3. The video-frame element itself (for direct src iframe)
-            // 4. Player container as fallback
             var fullscreenSuccess = false;
             var fullscreenTarget = null;
             
-            // Try fullscreen on video element inside iframe
+            // Try fullscreen on video element inside iframe (or nested iframe)
             try {
-                var iframeDoc = videoFrame.contentDocument || videoFrame.contentWindow.document;
-                if (iframeDoc) {
-                    var videoEl = iframeDoc.querySelector('video');
-                    if (videoEl) {
-                        fullscreenTarget = videoEl;
-                        fullscreenSuccess = true;
-                    }
+                var target = findVideoElement(videoFrame);
+                if (target) {
+                    fullscreenTarget = target;
+                    fullscreenSuccess = true;
                 }
-            } catch(e) {
-                // Video element not accessible
-            }
-            
-            // If no video element, try fullscreen on video iframe (for sites using iframe for video)
-            if (!fullscreenSuccess) {
-                try {
-                    var iframeDoc = videoFrame.contentDocument || videoFrame.contentWindow.document;
-                    if (iframeDoc) {
-                        var vidIframe = iframeDoc.querySelector('iframe[src], iframe[data-src]');
-                        if (vidIframe) {
-                            fullscreenTarget = vidIframe;
-                            fullscreenSuccess = true;
-                        }
-                    }
-                } catch(e) {}
-            }
+            } catch(e) {}
             
             // Execute fullscreen on target
             if (fullscreenSuccess && fullscreenTarget) {
-                if (fullscreenTarget.requestFullscreen) {
-                    fullscreenTarget.requestFullscreen().catch(function() {
-                        // Fall back to iframe
-                        if (videoFrame.requestFullscreen) {
-                            videoFrame.requestFullscreen();
-                        }
-                    });
-                } else if (fullscreenTarget.webkitEnterFullscreen) {
-                    fullscreenTarget.webkitEnterFullscreen();
-                } else if (fullscreenTarget.webkitRequestFullscreen) {
-                    fullscreenTarget.webkitRequestFullscreen();
+                try {
+                    if (fullscreenTarget.requestFullscreen) {
+                        fullscreenTarget.requestFullscreen();
+                    } else if (fullscreenTarget.webkitEnterFullscreen) {
+                        fullscreenTarget.webkitEnterFullscreen();
+                    } else if (fullscreenTarget.webkitRequestFullscreen) {
+                        fullscreenTarget.webkitRequestFullscreen();
+                    } else if (videoFrame.requestFullscreen) {
+                        videoFrame.requestFullscreen();
+                    }
+                } catch(e) {
+                    if (videoFrame.requestFullscreen) {
+                        videoFrame.requestFullscreen();
+                    }
                 }
             }
             
             // If no element found in iframe, try fullscreen on the video-frame itself
             if (!fullscreenSuccess) {
                 if (videoFrame.requestFullscreen) {
-                    videoFrame.requestFullscreen().catch(function() {
-                        var container = document.getElementById('player-container');
-                        if (container.requestFullscreen) container.requestFullscreen();
-                    });
+                    videoFrame.requestFullscreen();
                     fullscreenSuccess = true;
                 } else if (videoFrame.webkitRequestFullscreen) {
                     videoFrame.webkitRequestFullscreen();
@@ -1085,6 +1105,8 @@ h1 {
             }
         } catch(e) {}
         
+        // Clear any previous srcdoc content to avoid CSP conflicts
+        videoFrame.srcdoc = '';
         videoFrame.src = src;
         videoFrame.style.display = 'block';
         placeholder.style.display = 'none';
@@ -1095,24 +1117,38 @@ h1 {
         lastBrowseSrc = '';
         hideLoading();
         
-        // Timeout handler: if iframe doesn't respond, try via proxy
+        // Timeout handler: if iframe doesn't respond, try proxy chain
         var videoLoadTimer = setTimeout(function() {
             try {
                 var checkDoc = videoFrame.contentDocument || videoFrame.contentWindow.document;
                 if (!checkDoc || !checkDoc.body || checkDoc.body.innerHTML.length < 100) {
-                    console.log('Video iframe timeout, retrying via proxy...');
-                    var proxyUrl = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(src);
-                    fetch(proxyUrl).then(function(res) {
-                        if (!res.ok) throw new Error('Proxy failed: ' + res.status);
-                        return res.text();
-                    }).then(function(html) {
-                        var processedHtml = loadHtmlIntoIframe(html, src);
-                        videoFrame.srcdoc = processedHtml;
-                        loadingText.textContent = 'Loaded via proxy!';
-                    }).catch(function(err) {
-                        console.log('Proxy retry failed:', err.message);
-                        loadingText.textContent = 'Video loading... still trying.';
-                    });
+                    console.log('Video iframe timeout, retrying via proxy chain...');
+                    // Try proxy chain: allorigins -> corsproxy.io -> codetabs
+                    var proxyChain = [
+                        'https://api.allorigins.win/raw?url=' + encodeURIComponent(src),
+                        'https://corsproxy.io/?' + encodeURIComponent(src),
+                        'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(src)
+                    ];
+                    function tryProxy(idx) {
+                        if (idx >= proxyChain.length) {
+                            loadingText.textContent = 'Video loading... still trying.';
+                            return;
+                        }
+                        fetch(proxyChain[idx]).then(function(res) {
+                            if (!res.ok) throw new Error('Proxy ' + idx + ' failed: ' + res.status);
+                            return res.text();
+                        }).then(function(html) {
+                            if (!html || html.length < 100) throw new Error('Empty response from proxy');
+                            var processedHtml = loadHtmlIntoIframe(html, src);
+                            videoFrame.srcdoc = processedHtml;
+                            videoFrame.src = '';
+                            loadingText.textContent = 'Loaded via proxy!';
+                        }).catch(function(err) {
+                            console.log('Proxy ' + idx + ' failed:', err.message);
+                            tryProxy(idx + 1);
+                        });
+                    }
+                    tryProxy(0);
                 }
             } catch(e) {
                 if (videoLoadTimer) {
@@ -1143,61 +1179,50 @@ h1 {
         // Clear old iframe content
         videoFrame.srcdoc = '';
 
-        // SPA streaming services need direct iframe loading for cookies to work
-        var spaServices = ['netflix', 'max', 'disney', 'prime', 'hulu', 'apple'];
-        
-        if (spaServices.indexOf(service) !== -1) {
-            // Direct iframe: cookies and API calls work natively
-            console.log('Direct iframe load:', homeUrl);
-            videoFrame.src = homeUrl;
-            videoFrame.srcdoc = '';
-            hideLoading();
-        } else {
-            // Non-SPA services use proxy + srcdoc
-            function tryLoadBrowse(attempt) {
-                var url = homeUrl;
-                var headers = {
-                    'User-Agent': 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
-                    'Referer': homeUrl,
-                    'Origin': homeUrl
-                };
-                
-                if (attempt === 0) {
-                    loadingText.textContent = 'Loading ' + services[service].name + '...';
-                } else if (attempt === 1) {
-                    loadingText.textContent = 'Loading via proxy...';
-                    url = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(homeUrl);
-                    headers = {};
-                } else if (attempt === 2) {
-                    loadingText.textContent = 'Loading via fallback proxy...';
-                    url = 'https://corsproxy.io/?' + encodeURIComponent(homeUrl);
-                    headers = {};
-                }
-                
-                fetch(url, { headers: headers }).then(function(res) {
-                    if (!res.ok) throw new Error('Fetch failed: ' + res.status);
-                    return res.text();
-                }).then(function(html) {
-                    if (!html || html.length < 500) throw new Error('Empty response');
-                    var processedHtml = loadHtmlIntoIframe(html, homeUrl);
-                    videoFrame.srcdoc = processedHtml;
-                    videoFrame.src = '';
-                    hideLoading();
-                }).catch(function(err) {
-                    console.log('Load failed, attempt ' + attempt + ':', err.message);
-                    if (attempt < 2) {
-                        tryLoadBrowse(attempt + 1);
-                    } else {
-                        loadingText.textContent = 'Failed to load ' + services[service].name + '. Try pasting a link instead.';
-                        setTimeout(function() {
-                            hideLoading();
-                        }, 5000);
-                    }
-                });
+        // All services use proxy + srcdoc to bypass X-Frame-Options and CSP
+        function tryLoadBrowse(attempt) {
+            var url = homeUrl;
+            var headers = {
+                'User-Agent': 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+                'Referer': homeUrl,
+                'Origin': homeUrl
+            };
+            
+            if (attempt === 0) {
+                loadingText.textContent = 'Loading ' + services[service].name + '...';
+            } else if (attempt === 1) {
+                loadingText.textContent = 'Loading via proxy...';
+                url = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(homeUrl);
+                headers = {};
+            } else if (attempt === 2) {
+                loadingText.textContent = 'Loading via fallback proxy...';
+                url = 'https://corsproxy.io/?' + encodeURIComponent(homeUrl);
+                headers = {};
             }
             
-            tryLoadBrowse(0);
+            fetch(url, { headers: headers }).then(function(res) {
+                if (!res.ok) throw new Error('Fetch failed: ' + res.status);
+                return res.text();
+            }).then(function(html) {
+                if (!html || html.length < 500) throw new Error('Empty response');
+                var processedHtml = loadHtmlIntoIframe(html, homeUrl);
+                videoFrame.srcdoc = processedHtml;
+                videoFrame.src = '';
+                hideLoading();
+            }).catch(function(err) {
+                console.log('Load failed, attempt ' + attempt + ':', err.message);
+                if (attempt < 2) {
+                    tryLoadBrowse(attempt + 1);
+                } else {
+                    loadingText.textContent = 'Failed to load ' + services[service].name + '. Try pasting a link instead.';
+                    setTimeout(function() {
+                        hideLoading();
+                    }, 5000);
+                }
+            });
         }
+        
+        tryLoadBrowse(0);
     }
 
     function stopPlayer() {
@@ -1308,6 +1333,16 @@ h1 {
             }
         } catch(e) {
             // Fall through
+        }
+        
+        // Fall back to contentWindow.location (works for srcdoc and cross-origin iframes)
+        if (!currentUrl && videoFrame.contentWindow && videoFrame.contentWindow.location) {
+            try {
+                var loc = videoFrame.contentWindow.location.href;
+                if (loc && loc !== 'about:blank' && loc !== 'about:blank#blocked') {
+                    currentUrl = loc;
+                }
+            } catch(e) {}
         }
         
         // Fall back to srcdoc (for injected content)
@@ -1429,6 +1464,20 @@ h1 {
     window.addEventListener('message', function(e) {
         if (e.data && e.data.type === 'iframe_loaded') {
             console.log('Iframe loaded');
+        }
+        if (e.data && e.data.type === 'url_change') {
+            console.log('URL changed in iframe:', e.data.url);
+            var url = e.data.url;
+            Object.keys(services).forEach(function(key) {
+                if (services[key].detectPattern) {
+                    var det = services[key].detectPattern(url);
+                    if (det) {
+                        showLoading();
+                        loadingText.textContent = 'Playing video...';
+                        loadVideo(det);
+                    }
+                }
+            });
         }
         if (e.data && e.data.type === 'link_click') {
             console.log('Link clicked:', e.data.url);

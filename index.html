@@ -15,33 +15,38 @@ body {
 .app {
     max-width: 700px;
     margin: 0 auto;
-    padding: 16px;
+    padding: 12px;
     height: 100vh;
     display: flex;
     flex-direction: column;
 }
 h1 {
     text-align: center;
-    font-size: 24px;
-    margin-bottom: 16px;
+    font-size: 22px;
+    margin-bottom: 12px;
     color: #3b82f6;
+    letter-spacing: 2px;
 }
 .tabs {
     display: flex;
-    gap: 8px;
-    margin-bottom: 16px;
+    gap: 6px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
 }
 .tab-btn {
     flex: 1;
-    padding: 12px;
+    min-width: 70px;
+    padding: 9px 4px;
     border: 2px solid #333;
     background: #1a1a1a;
     color: #999;
     border-radius: 8px;
-    font-size: 16px;
+    font-size: 12px;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.2s;
+    text-align: center;
+    line-height: 1.2;
 }
 .tab-btn.active {
     border-color: #3b82f6;
@@ -53,39 +58,41 @@ h1 {
 }
 .input-area {
     display: none;
-    margin-bottom: 16px;
+    margin-bottom: 12px;
 }
 .input-area.active {
     display: block;
 }
 .input-area h3 {
     margin-bottom: 8px;
-    font-size: 16px;
+    font-size: 15px;
+    color: #ccc;
 }
 .input-row {
     display: flex;
     gap: 8px;
+    margin-bottom: 8px;
 }
 .input-row input {
     flex: 1;
-    padding: 12px;
+    padding: 10px;
     border: 2px solid #333;
     background: #1a1a1a;
     color: #fff;
     border-radius: 8px;
-    font-size: 14px;
+    font-size: 13px;
     outline: none;
 }
 .input-row input:focus {
     border-color: #3b82f6;
 }
 .btn-play {
-    padding: 12px 20px;
+    padding: 10px 16px;
     background: #3b82f6;
     color: #fff;
     border: none;
     border-radius: 8px;
-    font-size: 16px;
+    font-size: 14px;
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
@@ -94,15 +101,15 @@ h1 {
     background: #2563eb;
 }
 .btn-browse {
-    padding: 12px 20px;
+    width: 100%;
+    padding: 10px;
     background: #22c55e;
     color: #fff;
     border: none;
     border-radius: 8px;
-    font-size: 16px;
+    font-size: 14px;
     font-weight: 600;
     cursor: pointer;
-    white-space: nowrap;
 }
 .btn-browse:hover {
     background: #16a34a;
@@ -128,24 +135,24 @@ h1 {
     height: 100%;
     min-height: 300px;
     color: #666;
-    font-size: 16px;
+    font-size: 15px;
 }
 .player-placeholder svg {
-    width: 64px;
-    height: 64px;
-    margin-bottom: 16px;
+    width: 56px;
+    height: 56px;
+    margin-bottom: 14px;
     fill: #333;
 }
 .back-btn {
     display: none;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
     padding: 8px 16px;
     background: #333;
     color: #fff;
     border: none;
     border-radius: 6px;
     cursor: pointer;
-    font-size: 14px;
+    font-size: 13px;
 }
 .back-btn:hover {
     background: #555;
@@ -162,23 +169,92 @@ h1 {
     <div class="tabs">
         <button class="tab-btn active" data-tab="youtube">YouTube</button>
         <button class="tab-btn" data-tab="netflix">Netflix</button>
+        <button class="tab-btn" data-tab="max">HBO Max</button>
+        <button class="tab-btn" data-tab="disney">Disney+</button>
+        <button class="tab-btn" data-tab="prime">Prime Video</button>
+        <button class="tab-btn" data-tab="hulu">Hulu</button>
+        <button class="tab-btn" data-tab="apple">Apple TV+</button>
+        <button class="tab-btn" data-tab="spotify">Spotify</button>
     </div>
 
+    <!-- YouTube -->
     <div class="input-area active" id="youtube-area">
         <h3>Paste a YouTube link</h3>
-        <div class="input-row" style="margin-bottom: 12px;">
+        <div class="input-row">
             <input type="text" id="youtube-input" placeholder="https://youtube.com/watch?v=...">
             <button class="btn-play" id="youtube-play">Play</button>
         </div>
         <button class="btn-browse" id="browse-youtube">Browse YouTube</button>
     </div>
 
+    <!-- Netflix -->
     <div class="input-area" id="netflix-area">
-        <h3>Paste a Netflix link</h3>
+        <h3>Paste a Netflix link or browse</h3>
         <div class="input-row">
             <input type="text" id="netflix-input" placeholder="https://www.netflix.com/title/...">
             <button class="btn-play" id="netflix-play">Play</button>
         </div>
+        <button class="btn-browse" id="browse-netflix">Browse Netflix</button>
+    </div>
+
+    <!-- HBO Max -->
+    <div class="input-area" id="max-area">
+        <h3>Paste an HBO Max link or browse</h3>
+        <div class="input-row">
+            <input type="text" id="max-input" placeholder="https://www.max.com/movies/...">
+            <button class="btn-play" id="max-play">Play</button>
+        </div>
+        <button class="btn-browse" id="browse-max">Browse HBO Max</button>
+    </div>
+
+    <!-- Disney+ -->
+    <div class="input-area" id="disney-area">
+        <h3>Paste a Disney+ link or browse</h3>
+        <div class="input-row">
+            <input type="text" id="disney-input" placeholder="https://www.disneyplus.com/movies/...">
+            <button class="btn-play" id="disney-play">Play</button>
+        </div>
+        <button class="btn-browse" id="browse-disney">Browse Disney+</button>
+    </div>
+
+    <!-- Amazon Prime Video -->
+    <div class="input-area" id="prime-area">
+        <h3>Paste a Prime Video link or browse</h3>
+        <div class="input-row">
+            <input type="text" id="prime-input" placeholder="https://www.primevideo.com/detail/...">
+            <button class="btn-play" id="prime-play">Play</button>
+        </div>
+        <button class="btn-browse" id="browse-prime">Browse Prime Video</button>
+    </div>
+
+    <!-- Hulu -->
+    <div class="input-area" id="hulu-area">
+        <h3>Paste a Hulu link or browse</h3>
+        <div class="input-row">
+            <input type="text" id="hulu-input" placeholder="https://www.hulu.com/watch/...">
+            <button class="btn-play" id="hulu-play">Play</button>
+        </div>
+        <button class="btn-browse" id="browse-hulu">Browse Hulu</button>
+    </div>
+
+    <!-- Apple TV+ -->
+    <div class="input-area" id="apple-area">
+        <h3>Paste an Apple TV+ link or browse</h3>
+        <div class="input-row">
+            <input type="text" id="apple-input" placeholder="https://tv.apple.com/us/movie/...">
+            <button class="btn-play" id="apple-play">Play</button>
+        </div>
+        <button class="btn-browse" id="browse-apple">Browse Apple TV+</button>
+    </div>
+
+    <!-- Spotify -->
+    <div class="input-area" id="spotify-area">
+        <h3>Paste a Spotify link or browse</h3>
+        <div class="input-row">
+            <input type="text" id="spotify-input" placeholder="https://open.spotify.com/track/...">
+            <button class="btn-play" id="spotify-play">Play</button>
+        </div>
+        <button class="btn-browse" id="browse-spotify">Browse Spotify</button>
     </div>
 
     <button class="back-btn" id="back-btn">← Back</button>
@@ -186,7 +262,7 @@ h1 {
     <div class="player-container" id="player-container">
         <div class="player-placeholder" id="placeholder">
             <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-            <span>Paste a link above or browse YouTube</span>
+            <span>Select a service and browse or paste a link</span>
         </div>
         <iframe id="video-frame" style="display:none;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
     </div>
@@ -199,27 +275,124 @@ h1 {
     var videoFrame = document.getElementById('video-frame');
     var placeholder = document.getElementById('placeholder');
     var backBtn = document.getElementById('back-btn');
-    var youtubeInput = document.getElementById('youtube-input');
-    var netflixInput = document.getElementById('netflix-input');
-    var playerContainer = document.getElementById('player-container');
-    var browseBtn = document.getElementById('browse-youtube');
+    var activeService = 'youtube';
+    var lastBrowseSrc = '';
+
+    // Service configurations
+    var services = {
+        'youtube': {
+            name: 'YouTube',
+            home: 'https://www.youtube.com',
+            inputId: 'youtube-input',
+            playBtn: 'youtube-play',
+            browseBtn: 'browse-youtube',
+            detectPattern: function(src) {
+                if (src.indexOf('youtube.com/watch') !== -1) {
+                    var m = src.match(/v=([a-zA-Z0-9_-]{11})/);
+                    if (m) return 'https://www.youtube.com/embed/' + m[1] + '?autoplay=1&mute=1';
+                }
+                return null;
+            }
+        },
+        'netflix': {
+            name: 'Netflix',
+            home: 'https://www.netflix.com',
+            inputId: 'netflix-input',
+            playBtn: 'netflix-play',
+            browseBtn: 'browse-netflix',
+            detectPattern: function(src) {
+                if (src.indexOf('www.netflix.com/watch/') === 0) return src;
+                var m = src.match(/\/title\/(\d+)/);
+                if (m) return 'https://www.netflix.com/watch/' + m[1];
+                return null;
+            }
+        },
+        'max': {
+            name: 'HBO Max',
+            home: 'https://www.max.com',
+            inputId: 'max-input',
+            playBtn: 'max-play',
+            browseBtn: 'browse-max',
+            detectPattern: function(src) {
+                if (src.indexOf('max.com/movies/') === 0 || src.indexOf('max.com/series/') === 0 || src.indexOf('max.com/watch/') === 0) return src;
+                return null;
+            }
+        },
+        'disney': {
+            name: 'Disney+',
+            home: 'https://www.disneyplus.com',
+            inputId: 'disney-input',
+            playBtn: 'disney-play',
+            browseBtn: 'browse-disney',
+            detectPattern: function(src) {
+                if (src.indexOf('disneyplus.com/movies/') === 0 || src.indexOf('disneyplus.com/series/') === 0) return src;
+                return null;
+            }
+        },
+        'prime': {
+            name: 'Prime Video',
+            home: 'https://www.primevideo.com',
+            inputId: 'prime-input',
+            playBtn: 'prime-play',
+            browseBtn: 'browse-prime',
+            detectPattern: function(src) {
+                if (src.indexOf('primevideo.com') !== -1 && (src.indexOf('/detail/') !== -1 || src.indexOf('/atv') !== -1 || src.indexOf('/episode') !== -1)) return src;
+                return null;
+            }
+        },
+        'hulu': {
+            name: 'Hulu',
+            home: 'https://www.hulu.com',
+            inputId: 'hulu-input',
+            playBtn: 'hulu-play',
+            browseBtn: 'browse-hulu',
+            detectPattern: function(src) {
+                if (src.indexOf('hulu.com/watch/') === 0 || src.indexOf('hulu.com/series/') === 0) return src;
+                return null;
+            }
+        },
+        'apple': {
+            name: 'Apple TV+',
+            home: 'https://tv.apple.com',
+            inputId: 'apple-input',
+            playBtn: 'apple-play',
+            browseBtn: 'browse-apple',
+            detectPattern: function(src) {
+                if (src.indexOf('tv.apple.com/us/movie/') === 0 || src.indexOf('tv.apple.com/us/show/') === 0) return src;
+                return null;
+            }
+        },
+        'spotify': {
+            name: 'Spotify',
+            home: 'https://open.spotify.com',
+            inputId: 'spotify-input',
+            playBtn: 'spotify-play',
+            browseBtn: 'browse-spotify',
+            detectPattern: function(src) {
+                if (src.indexOf('open.spotify.com/track/') === 0 || src.indexOf('open.spotify.com/album/') === 0 || src.indexOf('open.spotify.com/artist/') === 0) return src;
+                return null;
+            }
+        }
+    };
 
     // Tab switching
     var tabBtns = document.querySelectorAll('.tab-btn');
     tabBtns.forEach(function(btn) {
         btn.addEventListener('click', function() {
             var tab = btn.getAttribute('data-tab');
+            activeService = tab;
             tabBtns.forEach(function(b) { b.classList.remove('active'); });
             btn.classList.add('active');
 
-            document.getElementById('youtube-area').classList.remove('active');
-            document.getElementById('netflix-area').classList.remove('active');
+            // Hide all input areas
+            Object.keys(services).forEach(function(key) {
+                var area = document.getElementById(key + '-area');
+                if (area) area.classList.remove('active');
+            });
 
-            if (tab === 'youtube') {
-                document.getElementById('youtube-area').classList.add('active');
-            } else {
-                document.getElementById('netflix-area').classList.add('active');
-            }
+            // Show the selected area
+            var area = document.getElementById(tab + '-area');
+            if (area) area.classList.add('active');
         });
     });
 
@@ -228,27 +401,26 @@ h1 {
         stopPlayer();
     });
 
-    function getYoutubeId(url) {
-        var match = url.match(/(?:youtube\.com\/watch\?v=|youtube\.com\/embed\/|youtube\.com\/shorts\/|youtube\.com\/v\/|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-        if (match) return match[1];
-        if (/^[a-zA-Z0-9_-]{11}$/.test(url)) return url;
-        return null;
-    }
-
     function loadVideo(src) {
         videoFrame.src = src;
         videoFrame.style.display = 'block';
         placeholder.style.display = 'none';
         backBtn.classList.add('visible');
         videoFrame.classList.remove('browse-mode');
+        lastBrowseSrc = '';
     }
 
-    function loadBrowseYoutube() {
-        videoFrame.src = 'https://www.youtube.com';
+    function loadBrowse(service) {
+        videoFrame.src = services[service].home;
         videoFrame.style.display = 'block';
         videoFrame.classList.add('browse-mode');
         placeholder.style.display = 'none';
         backBtn.classList.add('visible');
+        lastBrowseSrc = '';
+        activeService = service;
+        tabBtns.forEach(function(b) { b.classList.remove('active'); });
+        var btn = document.querySelector('[data-tab="' + service + '"]');
+        if (btn) btn.classList.add('active');
     }
 
     function stopPlayer() {
@@ -257,63 +429,82 @@ h1 {
         placeholder.style.display = 'flex';
         backBtn.classList.remove('visible');
         videoFrame.classList.remove('browse-mode');
+        lastBrowseSrc = '';
     }
 
-    // Watch iframe URL changes for browse mode
-    var lastBrowseSrc = '';
+    // YouTube ID extractor
+    function getYoutubeId(url) {
+        var match = url.match(/(?:youtube\.com\/watch\?v=|youtube\.com\/embed\/|youtube\.com\/shorts\/|youtube\.com\/v\/|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+        if (match) return match[1];
+        if (/^[a-zA-Z0-9_-]{11}$/.test(url)) return url;
+        return null;
+    }
+
+    // Setup each service
+    Object.keys(services).forEach(function(key) {
+        var svc = services[key];
+
+        // Play button
+        document.getElementById(svc.playBtn).addEventListener('click', function() {
+            var url = document.getElementById(svc.inputId).value.trim();
+            if (!url) return;
+
+            var videoUrl = null;
+
+            if (key === 'youtube') {
+                var id = getYoutubeId(url);
+                if (id) videoUrl = 'https://www.youtube.com/embed/' + id + '?autoplay=1&mute=1';
+            } else if (key === 'netflix') {
+                var m = url.match(/\/title\/(\d+)/);
+                if (m) videoUrl = 'https://www.netflix.com/watch/' + m[1];
+                else videoUrl = url;
+            } else {
+                videoUrl = url;
+            }
+
+            if (videoUrl) loadVideo(videoUrl);
+            else alert('Could not find a valid link. Please check the URL.');
+        });
+
+        // Enter key support
+        document.getElementById(svc.inputId).addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') document.getElementById(svc.playBtn).click();
+        });
+
+        // Browse button
+        document.getElementById(svc.browseBtn).addEventListener('click', function() {
+            loadBrowse(key);
+        });
+    });
+
+    // Browse mode URL watcher
     setInterval(function() {
-        if (videoFrame.classList.contains('browse-mode') && videoFrame.src) {
-            var src = videoFrame.src;
-            if (src !== lastBrowseSrc) {
-                lastBrowseSrc = src;
-                var videoId = getYoutubeId(src);
-                if (videoId && src.indexOf('/watch') !== -1) {
-                    // User clicked a video, switch to embed player
-                    loadVideo('https://www.youtube.com/embed/' + videoId + '?autoplay=1&mute=1');
-                }
+        if (!videoFrame.classList.contains('browse-mode')) return;
+        var src = videoFrame.src;
+        if (!src || src === lastBrowseSrc) return;
+        lastBrowseSrc = src;
+
+        // Check current service first
+        if (services[activeService]) {
+            var detected = services[activeService].detectPattern(src);
+            if (detected) {
+                loadVideo(detected);
+                return;
             }
         }
-    }, 500);
 
-    // YouTube play
-    document.getElementById('youtube-play').addEventListener('click', function() {
-        var url = youtubeInput.value.trim();
-        if (!url) return;
+        // Check all services (in case user switched tabs)
+        Object.keys(services).forEach(function(key) {
+            if (key !== activeService && services[key]) {
+                var det = services[key].detectPattern(src);
+                if (det) {
+                    loadVideo(det);
+                    return;
+                }
+            }
+        });
+    }, 600);
 
-        var videoId = getYoutubeId(url);
-        if (!videoId) {
-            alert('Could not find a valid YouTube video ID. Please check the URL.');
-            return;
-        }
-
-        loadVideo('https://www.youtube.com/embed/' + videoId + '?autoplay=1&mute=1');
-    });
-
-    youtubeInput.addEventListener('keypress', function(e) {
-        if (e.key === 'Enter') document.getElementById('youtube-play').click();
-    });
-
-    // Browse YouTube
-    browseBtn.addEventListener('click', function() {
-        loadBrowseYoutube();
-    });
-
-    // Netflix play
-    document.getElementById('netflix-play').addEventListener('click', function() {
-        var url = netflixInput.value.trim();
-        if (!url) return;
-
-        var titleMatch = url.match(/\/title\/(\d+)/);
-        if (titleMatch) {
-            loadVideo('https://www.netflix.com/watch/' + titleMatch[1]);
-        } else {
-            loadVideo(url);
-        }
-    });
-
-    netflixInput.addEventListener('keypress', function(e) {
-        if (e.key === 'Enter') document.getElementById('netflix-play').click();
-    });
 })();
 </script>
 </body>

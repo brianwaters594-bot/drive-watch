@@ -160,6 +160,33 @@ h1 {
 .back-btn.visible {
     display: inline-block;
 }
+.loading-overlay {
+    display: none;
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.85);
+    color: #fff;
+    font-size: 16px;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    z-index: 10;
+}
+.loading-overlay.active {
+    display: flex;
+}
+.loading-overlay .spinner {
+    width: 40px;
+    height: 40px;
+    border: 4px solid #333;
+    border-top-color: #3b82f6;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin-bottom: 12px;
+}
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
 </style>
 </head>
 <body>
@@ -177,7 +204,6 @@ h1 {
         <button class="tab-btn" data-tab="spotify">Spotify</button>
     </div>
 
-    <!-- YouTube -->
     <div class="input-area active" id="youtube-area">
         <h3>Paste a YouTube link</h3>
         <div class="input-row">
@@ -187,7 +213,6 @@ h1 {
         <button class="btn-browse" id="browse-youtube">Browse YouTube</button>
     </div>
 
-    <!-- Netflix -->
     <div class="input-area" id="netflix-area">
         <h3>Paste a Netflix link or browse</h3>
         <div class="input-row">
@@ -197,7 +222,6 @@ h1 {
         <button class="btn-browse" id="browse-netflix">Browse Netflix</button>
     </div>
 
-    <!-- HBO Max -->
     <div class="input-area" id="max-area">
         <h3>Paste an HBO Max link or browse</h3>
         <div class="input-row">
@@ -207,7 +231,6 @@ h1 {
         <button class="btn-browse" id="browse-max">Browse HBO Max</button>
     </div>
 
-    <!-- Disney+ -->
     <div class="input-area" id="disney-area">
         <h3>Paste a Disney+ link or browse</h3>
         <div class="input-row">
@@ -217,7 +240,6 @@ h1 {
         <button class="btn-browse" id="browse-disney">Browse Disney+</button>
     </div>
 
-    <!-- Amazon Prime Video -->
     <div class="input-area" id="prime-area">
         <h3>Paste a Prime Video link or browse</h3>
         <div class="input-row">
@@ -227,7 +249,6 @@ h1 {
         <button class="btn-browse" id="browse-prime">Browse Prime Video</button>
     </div>
 
-    <!-- Hulu -->
     <div class="input-area" id="hulu-area">
         <h3>Paste a Hulu link or browse</h3>
         <div class="input-row">
@@ -237,7 +258,6 @@ h1 {
         <button class="btn-browse" id="browse-hulu">Browse Hulu</button>
     </div>
 
-    <!-- Apple TV+ -->
     <div class="input-area" id="apple-area">
         <h3>Paste an Apple TV+ link or browse</h3>
         <div class="input-row">
@@ -247,7 +267,6 @@ h1 {
         <button class="btn-browse" id="browse-apple">Browse Apple TV+</button>
     </div>
 
-    <!-- Spotify -->
     <div class="input-area" id="spotify-area">
         <h3>Paste a Spotify link or browse</h3>
         <div class="input-row">
@@ -260,11 +279,15 @@ h1 {
     <button class="back-btn" id="back-btn">← Back</button>
 
     <div class="player-container" id="player-container">
+        <div class="loading-overlay" id="loading-overlay">
+            <div class="spinner"></div>
+            <span id="loading-text">Loading...</span>
+        </div>
         <div class="player-placeholder" id="placeholder">
             <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
             <span>Select a service and browse or paste a link</span>
         </div>
-        <iframe id="video-frame" style="display:none;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
+        <iframe id="video-frame" style="display:none;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen sandbox="allow-same-origin allow-scripts allow-popups allow-forms allow-presentation"></iframe>
     </div>
 </div>
 
@@ -275,14 +298,20 @@ h1 {
     var videoFrame = document.getElementById('video-frame');
     var placeholder = document.getElementById('placeholder');
     var backBtn = document.getElementById('back-btn');
+    var loadingOverlay = document.getElementById('loading-overlay');
+    var loadingText = document.getElementById('loading-text');
     var activeService = 'youtube';
     var lastBrowseSrc = '';
 
-    // Service configurations
+    // Proxy to load sites inside iframe (bypasses X-Frame-Options blocking)
+    // Using codetabs proxy which strips frame-blocking headers
+    var PROXY = 'https://api.codetabs.com/v1/proxy?quest=';
+
     var services = {
         'youtube': {
             name: 'YouTube',
             home: 'https://www.youtube.com',
+            browseUrl: PROXY + encodeURIComponent('https://www.youtube.com'),
             inputId: 'youtube-input',
             playBtn: 'youtube-play',
             browseBtn: 'browse-youtube',
@@ -297,6 +326,7 @@ h1 {
         'netflix': {
             name: 'Netflix',
             home: 'https://www.netflix.com',
+            browseUrl: PROXY + encodeURIComponent('https://www.netflix.com'),
             inputId: 'netflix-input',
             playBtn: 'netflix-play',
             browseBtn: 'browse-netflix',
@@ -310,6 +340,7 @@ h1 {
         'max': {
             name: 'HBO Max',
             home: 'https://www.max.com',
+            browseUrl: PROXY + encodeURIComponent('https://www.max.com'),
             inputId: 'max-input',
             playBtn: 'max-play',
             browseBtn: 'browse-max',
@@ -321,6 +352,7 @@ h1 {
         'disney': {
             name: 'Disney+',
             home: 'https://www.disneyplus.com',
+            browseUrl: PROXY + encodeURIComponent('https://www.disneyplus.com'),
             inputId: 'disney-input',
             playBtn: 'disney-play',
             browseBtn: 'browse-disney',
@@ -332,6 +364,7 @@ h1 {
         'prime': {
             name: 'Prime Video',
             home: 'https://www.primevideo.com',
+            browseUrl: PROXY + encodeURIComponent('https://www.primevideo.com'),
             inputId: 'prime-input',
             playBtn: 'prime-play',
             browseBtn: 'browse-prime',
@@ -343,6 +376,7 @@ h1 {
         'hulu': {
             name: 'Hulu',
             home: 'https://www.hulu.com',
+            browseUrl: PROXY + encodeURIComponent('https://www.hulu.com'),
             inputId: 'hulu-input',
             playBtn: 'hulu-play',
             browseBtn: 'browse-hulu',
@@ -354,6 +388,7 @@ h1 {
         'apple': {
             name: 'Apple TV+',
             home: 'https://tv.apple.com',
+            browseUrl: PROXY + encodeURIComponent('https://tv.apple.com'),
             inputId: 'apple-input',
             playBtn: 'apple-play',
             browseBtn: 'browse-apple',
@@ -365,6 +400,7 @@ h1 {
         'spotify': {
             name: 'Spotify',
             home: 'https://open.spotify.com',
+            browseUrl: PROXY + encodeURIComponent('https://open.spotify.com'),
             inputId: 'spotify-input',
             playBtn: 'spotify-play',
             browseBtn: 'browse-spotify',
@@ -384,22 +420,27 @@ h1 {
             tabBtns.forEach(function(b) { b.classList.remove('active'); });
             btn.classList.add('active');
 
-            // Hide all input areas
             Object.keys(services).forEach(function(key) {
                 var area = document.getElementById(key + '-area');
                 if (area) area.classList.remove('active');
             });
 
-            // Show the selected area
             var area = document.getElementById(tab + '-area');
             if (area) area.classList.add('active');
         });
     });
 
-    // Back button
     backBtn.addEventListener('click', function() {
         stopPlayer();
     });
+
+    function showLoading() {
+        loadingOverlay.classList.add('active');
+    }
+
+    function hideLoading() {
+        loadingOverlay.classList.remove('active');
+    }
 
     function loadVideo(src) {
         videoFrame.src = src;
@@ -408,10 +449,13 @@ h1 {
         backBtn.classList.add('visible');
         videoFrame.classList.remove('browse-mode');
         lastBrowseSrc = '';
+        hideLoading();
     }
 
     function loadBrowse(service) {
-        videoFrame.src = services[service].home;
+        showLoading();
+        loadingText.textContent = 'Loading ' + services[service].name + '...';
+        videoFrame.src = services[service].browseUrl;
         videoFrame.style.display = 'block';
         videoFrame.classList.add('browse-mode');
         placeholder.style.display = 'none';
@@ -421,6 +465,11 @@ h1 {
         tabBtns.forEach(function(b) { b.classList.remove('active'); });
         var btn = document.querySelector('[data-tab="' + service + '"]');
         if (btn) btn.classList.add('active');
+
+        // Hide loading after 5 seconds (content may still be loading)
+        setTimeout(function() {
+            hideLoading();
+        }, 5000);
     }
 
     function stopPlayer() {
@@ -430,9 +479,9 @@ h1 {
         backBtn.classList.remove('visible');
         videoFrame.classList.remove('browse-mode');
         lastBrowseSrc = '';
+        hideLoading();
     }
 
-    // YouTube ID extractor
     function getYoutubeId(url) {
         var match = url.match(/(?:youtube\.com\/watch\?v=|youtube\.com\/embed\/|youtube\.com\/shorts\/|youtube\.com\/v\/|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
         if (match) return match[1];
@@ -444,7 +493,6 @@ h1 {
     Object.keys(services).forEach(function(key) {
         var svc = services[key];
 
-        // Play button
         document.getElementById(svc.playBtn).addEventListener('click', function() {
             var url = document.getElementById(svc.inputId).value.trim();
             if (!url) return;
@@ -466,44 +514,45 @@ h1 {
             else alert('Could not find a valid link. Please check the URL.');
         });
 
-        // Enter key support
         document.getElementById(svc.inputId).addEventListener('keypress', function(e) {
             if (e.key === 'Enter') document.getElementById(svc.playBtn).click();
         });
 
-        // Browse button
         document.getElementById(svc.browseBtn).addEventListener('click', function() {
             loadBrowse(key);
         });
     });
 
-    // Browse mode URL watcher
+    // Browse mode URL watcher - detect when user clicks a video
     setInterval(function() {
         if (!videoFrame.classList.contains('browse-mode')) return;
         var src = videoFrame.src;
         if (!src || src === lastBrowseSrc) return;
         lastBrowseSrc = src;
 
-        // Check current service first
-        if (services[activeService]) {
-            var detected = services[activeService].detectPattern(src);
+        var currentService = services[activeService];
+        if (currentService) {
+            var detected = currentService.detectPattern(src);
             if (detected) {
+                showLoading();
+                loadingText.textContent = 'Playing video...';
                 loadVideo(detected);
                 return;
             }
         }
 
-        // Check all services (in case user switched tabs)
+        // Check all services in case user switched tabs
         Object.keys(services).forEach(function(key) {
             if (key !== activeService && services[key]) {
                 var det = services[key].detectPattern(src);
                 if (det) {
+                    showLoading();
+                    loadingText.textContent = 'Playing video...';
                     loadVideo(det);
-                    return;
                 }
             }
         });
-    }, 600);
+    }, 1000);
 
 })();
 </script>

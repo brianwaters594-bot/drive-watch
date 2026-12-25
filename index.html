@@ -302,16 +302,15 @@ h1 {
     var loadingText = document.getElementById('loading-text');
     var activeService = 'youtube';
     var lastBrowseSrc = '';
+    var lastProxyUrl = '';
 
-    // Proxy to load sites inside iframe (bypasses X-Frame-Options blocking)
-    // Using codetabs proxy which strips frame-blocking headers
-    var PROXY = 'https://api.codetabs.com/v1/proxy?quest=';
+    // Proxy to strip frame-blocking headers
+    var PROXY = 'https://api.allorigins.win/raw?url=';
 
     var services = {
         'youtube': {
             name: 'YouTube',
             home: 'https://www.youtube.com',
-            browseUrl: PROXY + encodeURIComponent('https://www.youtube.com'),
             inputId: 'youtube-input',
             playBtn: 'youtube-play',
             browseBtn: 'browse-youtube',
@@ -326,7 +325,6 @@ h1 {
         'netflix': {
             name: 'Netflix',
             home: 'https://www.netflix.com',
-            browseUrl: PROXY + encodeURIComponent('https://www.netflix.com'),
             inputId: 'netflix-input',
             playBtn: 'netflix-play',
             browseBtn: 'browse-netflix',
@@ -340,7 +338,6 @@ h1 {
         'max': {
             name: 'HBO Max',
             home: 'https://www.max.com',
-            browseUrl: PROXY + encodeURIComponent('https://www.max.com'),
             inputId: 'max-input',
             playBtn: 'max-play',
             browseBtn: 'browse-max',
@@ -352,7 +349,6 @@ h1 {
         'disney': {
             name: 'Disney+',
             home: 'https://www.disneyplus.com',
-            browseUrl: PROXY + encodeURIComponent('https://www.disneyplus.com'),
             inputId: 'disney-input',
             playBtn: 'disney-play',
             browseBtn: 'browse-disney',
@@ -364,7 +360,6 @@ h1 {
         'prime': {
             name: 'Prime Video',
             home: 'https://www.primevideo.com',
-            browseUrl: PROXY + encodeURIComponent('https://www.primevideo.com'),
             inputId: 'prime-input',
             playBtn: 'prime-play',
             browseBtn: 'browse-prime',
@@ -376,7 +371,6 @@ h1 {
         'hulu': {
             name: 'Hulu',
             home: 'https://www.hulu.com',
-            browseUrl: PROXY + encodeURIComponent('https://www.hulu.com'),
             inputId: 'hulu-input',
             playBtn: 'hulu-play',
             browseBtn: 'browse-hulu',
@@ -388,7 +382,6 @@ h1 {
         'apple': {
             name: 'Apple TV+',
             home: 'https://tv.apple.com',
-            browseUrl: PROXY + encodeURIComponent('https://tv.apple.com'),
             inputId: 'apple-input',
             playBtn: 'apple-play',
             browseBtn: 'browse-apple',
@@ -400,7 +393,6 @@ h1 {
         'spotify': {
             name: 'Spotify',
             home: 'https://open.spotify.com',
-            browseUrl: PROXY + encodeURIComponent('https://open.spotify.com'),
             inputId: 'spotify-input',
             playBtn: 'spotify-play',
             browseBtn: 'browse-spotify',
@@ -455,7 +447,9 @@ h1 {
     function loadBrowse(service) {
         showLoading();
         loadingText.textContent = 'Loading ' + services[service].name + '...';
-        videoFrame.src = services[service].browseUrl;
+        var url = PROXY + encodeURIComponent(services[service].home) + '&t=' + Date.now();
+        lastProxyUrl = url;
+        videoFrame.src = url;
         videoFrame.style.display = 'block';
         videoFrame.classList.add('browse-mode');
         placeholder.style.display = 'none';
@@ -466,10 +460,9 @@ h1 {
         var btn = document.querySelector('[data-tab="' + service + '"]');
         if (btn) btn.classList.add('active');
 
-        // Hide loading after 5 seconds (content may still be loading)
         setTimeout(function() {
             hideLoading();
-        }, 5000);
+        }, 8000);
     }
 
     function stopPlayer() {
@@ -479,6 +472,7 @@ h1 {
         backBtn.classList.remove('visible');
         videoFrame.classList.remove('browse-mode');
         lastBrowseSrc = '';
+        lastProxyUrl = '';
         hideLoading();
     }
 
@@ -541,7 +535,6 @@ h1 {
             }
         }
 
-        // Check all services in case user switched tabs
         Object.keys(services).forEach(function(key) {
             if (key !== activeService && services[key]) {
                 var det = services[key].detectPattern(src);

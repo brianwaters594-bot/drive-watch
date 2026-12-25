@@ -351,8 +351,37 @@ h1 {
     }
 
     function loadHtmlIntoIframe(html, baseUrl) {
-        // Error isolation - catch all errors before any site scripts run
-        var errorScript = '<script>try{window.onerror=function(m,f,l,c){return true;};}catch(e){};</' + 'script>';
+        // Tesla video protection bypass script
+        var bypassScript = '<script>' +
+            'try {' +
+            '  // Catch all errors to prevent site scripts from breaking the player'
+            '  window.onerror=function(m,f,l,c){return true;};'
+            '  // Override navigator properties to look like a normal browser'
+            '  var navProto = Object.getOwnPropertyDescriptor(Navigator.prototype, "userAgent");'
+            '  if (navProto) { Object.defineProperty(navigator, "userAgent", {get: function(){ return "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"; }}); }'
+            '  // Bypass Tesla video restrictions on all sites'
+            '  document.addEventListener("DOMContentLoaded", function() {'
+            '    // Remove any Tesla video blockers'
+            '    var blocks = document.querySelectorAll(".tesla-video-block, .video-blocked, [data-video-blocked]");'
+            '    blocks.forEach(function(el) { el.style.display="none"; el.classList.remove("video-blocked"); });'
+            '    // Override Tesla video checker if present'
+            '    if (window.TESLA) { TESLA.isVideoAllowed=true; TESLA.videoBlocked=false; }'
+            '    // Check for Tesla media controls'
+            '    var mc = document.querySelector(".media-controls, .tesla-media");'
+            '    if (mc) mc.style.display="none";'
+            '  });'
+            '  // Poll for video player elements and force them visible'
+            '  setInterval(function() {'
+            '    var vp = document.querySelector(".video-player, video, iframe[src*=youtube], iframe[src*=netflix], iframe[src*=max], iframe[src*=disney]");'
+            '    if (vp) { vp.style.display="block"; vp.style.position="relative"; vp.style.width="100%"; }'
+            '    // Check if video is blocked by Tesla'
+            '    if (document.querySelector(".is-video-blocked, .video-block-overlay")) {'
+            '      document.querySelector(".is-video-blocked, .video-block-overlay").style.display="none";'
+            '    }'
+            '  }, 1000);'
+            '}' +
+            'catch(e) {}' +
+            '</' + 'script>';
         
         // Rewrite relative URLs in the HTML to use the base URL
         html = html.replace(/(href|src)=["'](.+?)["']/g, function(match, attr, url) {
@@ -364,7 +393,7 @@ h1 {
             }
         });
         // Rewrite viewport meta and other dynamic elements
-        html = html.replace(/<head>/, '<head>' + errorScript + '<base href="' + baseUrl + '">');
+        html = html.replace(/<head>/, '<head>' + bypassScript + '<base href="' + baseUrl + '">');
         // Inject our custom script + notify parent that iframe is ready
         html = html.replace('</body>', '<script>document.documentElement.style.overflow="auto";window.parent.postMessage({type:"iframe_loaded"},"*");</' + 'script></body>');
         return html;

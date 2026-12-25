@@ -961,15 +961,82 @@ h1 {
 
     fullscreenBtn.addEventListener('click', function() {
         if (!document.fullscreenElement) {
-            // Request fullscreen on the player container
-            var container = document.getElementById('player-container');
-            if (container.requestFullscreen) {
-                container.requestFullscreen();
-            } else if (container.webkitRequestFullscreen) {
-                container.webkitRequestFullscreen();
-            } else if (videoFrame.webkitEnterFullscreen) {
-                // iOS/Safari specific
-                videoFrame.webkitEnterFullscreen();
+            // Try fullscreen in priority order:
+            // 1. Video element inside srcdoc iframe (same-origin)
+            // 2. Video iframe inside srcdoc (cross-origin video)
+            // 3. The video-frame element itself (for direct src iframe)
+            // 4. Player container as fallback
+            var fullscreenSuccess = false;
+            var fullscreenTarget = null;
+            
+            // Try fullscreen on video element inside iframe
+            try {
+                var iframeDoc = videoFrame.contentDocument || videoFrame.contentWindow.document;
+                if (iframeDoc) {
+                    var videoEl = iframeDoc.querySelector('video');
+                    if (videoEl) {
+                        fullscreenTarget = videoEl;
+                        fullscreenSuccess = true;
+                    }
+                }
+            } catch(e) {
+                // Video element not accessible
+            }
+            
+            // If no video element, try fullscreen on video iframe (for sites using iframe for video)
+            if (!fullscreenSuccess) {
+                try {
+                    var iframeDoc = videoFrame.contentDocument || videoFrame.contentWindow.document;
+                    if (iframeDoc) {
+                        var vidIframe = iframeDoc.querySelector('iframe[src], iframe[data-src]');
+                        if (vidIframe) {
+                            fullscreenTarget = vidIframe;
+                            fullscreenSuccess = true;
+                        }
+                    }
+                } catch(e) {}
+            }
+            
+            // Execute fullscreen on target
+            if (fullscreenSuccess && fullscreenTarget) {
+                if (fullscreenTarget.requestFullscreen) {
+                    fullscreenTarget.requestFullscreen().catch(function() {
+                        // Fall back to iframe
+                        if (videoFrame.requestFullscreen) {
+                            videoFrame.requestFullscreen();
+                        }
+                    });
+                } else if (fullscreenTarget.webkitEnterFullscreen) {
+                    fullscreenTarget.webkitEnterFullscreen();
+                } else if (fullscreenTarget.webkitRequestFullscreen) {
+                    fullscreenTarget.webkitRequestFullscreen();
+                }
+            }
+            
+            // If no element found in iframe, try fullscreen on the video-frame itself
+            if (!fullscreenSuccess) {
+                if (videoFrame.requestFullscreen) {
+                    videoFrame.requestFullscreen().catch(function() {
+                        var container = document.getElementById('player-container');
+                        if (container.requestFullscreen) container.requestFullscreen();
+                    });
+                    fullscreenSuccess = true;
+                } else if (videoFrame.webkitRequestFullscreen) {
+                    videoFrame.webkitRequestFullscreen();
+                    fullscreenSuccess = true;
+                }
+            }
+            
+            // Fallback: try container
+            if (!fullscreenSuccess) {
+                var container = document.getElementById('player-container');
+                if (container.requestFullscreen) {
+                    container.requestFullscreen();
+                } else if (container.webkitRequestFullscreen) {
+                    container.webkitRequestFullscreen();
+                } else if (videoFrame.webkitEnterFullscreen) {
+                    videoFrame.webkitEnterFullscreen();
+                }
             }
             fullscreenBtn.textContent = '⛶ Exit Fullscreen';
         } else {
@@ -977,6 +1044,8 @@ h1 {
                 document.exitFullscreen();
             } else if (document.webkitExitFullscreen) {
                 document.webkitExitFullscreen();
+            } else if (videoFrame.webkitExitFullscreen) {
+                videoFrame.webkitExitFullscreen();
             }
             fullscreenBtn.textContent = '⛶ Fullscreen';
         }

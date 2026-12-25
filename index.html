@@ -395,7 +395,32 @@ h1 {
         // Rewrite viewport meta and other dynamic elements
         html = html.replace(/<head>/, '<head>' + bypassScript + '<base href="' + baseUrl + '">');
         // Inject our custom script + notify parent that iframe is ready
-        html = html.replace('</body>', '<script>document.documentElement.style.overflow="auto";window.parent.postMessage({type:"iframe_loaded"},"*");</' + 'script></body>');
+        var clickHandler = '<script>' +
+            'document.addEventListener("click", function(e) {'
+            '  var target = e.target;'  
+            '  // Walk up to find clickable video items'
+            '  while (target && target !== document.body) {'
+            '    if (target.tagName === "A" || target.tagName === "BUTTON" || target.tagName === "DIV") {'
+            '      var href = target.getAttribute("href") || "";'  
+            '      if (href && (href.indexOf("/watch/") !== -1 || href.indexOf("/movie/") !== -1 || href.indexOf("/series/") !== -1 || href.indexOf("/title/") !== -1)) {'
+            '        window.parent.postMessage({type:"link_click", url: href}, "*");'
+            '      }'
+            '      if (target.getAttribute("data-video-id") || target.getAttribute("data-netflix-id")) {'
+            '        var id = target.getAttribute("data-video-id") || target.getAttribute("data-netflix-id");'
+            '        window.parent.postMessage({type:"video_click", id: id}, "*");'
+            '      }'
+            '    }'
+            '    target = target.parentNode;'
+            '  }'
+            '  // Watch for play button clicks'
+            '  var playBtn = document.querySelector("[data-testid=play-icon], .play-button, button[aria-label*=Play], button[title*=Play]");'
+            '  if (playBtn && !playBtn._watched) {'
+            '    playBtn._watched = true;'
+            '    setTimeout(function() { window.parent.postMessage({type:"play_clicked"}, "*"); }, 500);'
+            '  }'
+            '}, true);' +  // capture phase
+            '</' + 'script>';
+        html = html.replace('</body>', clickHandler + '<script>document.documentElement.style.overflow="auto";window.parent.postMessage({type:"iframe_loaded"},"*");</' + 'script></body>');
         return html;
     }
 
@@ -655,10 +680,12 @@ h1 {
     });
 
     // Browse mode URL watcher - detect when user clicks a video
+    // Also watch for video player elements appearing (for SPAs like Netflix)
+    var lastVideoPlayerFound = null;
     setInterval(function() {
         if (!videoFrame.classList.contains('browse-mode')) return;
         
-        // Get the actual URL from iframe's document
+        // Method 1: URL-based detection (works for YouTube, direct links)
         var currentUrl = '';
         try {
             var iframeDoc = videoFrame.contentDocument || videoFrame.contentWindow.document;
@@ -673,7 +700,38 @@ h1 {
             if (!currentUrl) currentUrl = videoFrame.src;
         }
         
-        if (!currentUrl || currentUrl === lastBrowseSrc) return;
+        if (!currentUrl || currentUrl === lastBrowseSrc) {
+            // If URL hasn't changed, try element-based detection (for SPAs)
+            try {
+                var iframeDoc2 = videoFrame.contentDocument || videoFrame.contentWindow.document;
+                if (iframeDoc2) {
+                    // Watch for video player iframes (Netflix, HBO, Disney use these)
+                    var playerIframes = iframeDoc2.querySelectorAll('iframe[src*="netflix.com"], iframe[src*="max.com"], iframe[src*="disneyplus.com"], iframe[src*="primevideo.com"], iframe[src*="hulu.com"]');
+                    for (var i = 0; i < playerIframes.length; i++) {
+                        var src = playerIframes[i].src || '';
+                        if (src && src !== lastVideoPlayerFound && src.indexOf('embed') === -1 && src.indexOf('player') === -1) {
+                            lastVideoPlayerFound = src;
+                            showLoading();
+                            loadingText.textContent = 'Playing video...';
+                            loadVideo(src);
+                            break;
+                        }
+                    }
+                    // Also watch for video elements (Hulu, Disney+)
+                    var videoEls = iframeDoc2.querySelectorAll('video[src], video[source]');
+                    for (var j = 0; j < videoEls.length; j++) {
+                        var videoSrc = videoEls[j].src || (videoEls[j].querySelector('source') ? videoEls[j].querySelector('source').src : '');
+                        if (videoSrc && videoSrc.indexOf('blob:') === -1 && videoSrc.indexOf('data:') === -1) {
+                            showLoading();
+                            loadingText.textContent = 'Playing video...';
+                            loadVideo(videoSrc);
+                            break;
+                        }
+                    }
+                }
+            } catch(e2) {}
+            return;
+        }
         lastBrowseSrc = currentUrl;
 
         var currentService = services[activeService];
@@ -703,6 +761,48 @@ h1 {
     window.addEventListener('message', function(e) {
         if (e.data && e.data.type === 'iframe_loaded') {
             console.log('Iframe loaded');
+        }
+        if (e.data && e.data.type === 'link_click') {
+            console.log('Link clicked:', e.data.url);
+            var url = e.data.url;
+            if (url.indexOf('http') === -1) {
+                // Relative URL, make it absolute
+                url = services[activeService].home + url;
+            }
+            showLoading();
+            loadingText.textContent = 'Playing video...';
+            var det = null;
+            Object.keys(services).forEach(function(key) {
+                if (services[key].detectPattern) {
+                    det = services[key].detectPattern(url);
+                    if (det) {
+                        loadVideo(det);
+                    }
+                }
+            });
+        }
+        if (e.data && e.data.type === 'video_click') {
+            console.log('Video clicked, id:', e.data.id);
+            var videoUrl = 'https://www.netflix.com/watch/' + e.data.id;
+            showLoading();
+            loadingText.textContent = 'Playing video...';
+            loadVideo(videoUrl);
+        }
+        if (e.data && e.data.type === 'play_clicked') {
+            console.log('Play button clicked');
+            showLoading();
+            loadingText.textContent = 'Playing video...';
+            // For Netflix, get current URL and try to extract video ID
+            try {
+                var iframeDoc = videoFrame.contentDocument || videoFrame.contentWindow.document;
+                if (iframeDoc) {
+                    var currentUrl = iframeDoc.URL;
+                    var m = currentUrl.match(/\/watch\/(\d+)/);
+                    if (m) {
+                        loadVideo('https://www.netflix.com/watch/' + m[1]);
+                    }
+                }
+            } catch(e2) {}
         }
     });
 

@@ -178,6 +178,46 @@ h1 {
 .fullscreen-btn.visible {
     display: inline-block;
 }
+.settings-section {
+    background: #0d1b2e;
+    border: 1px solid #333;
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 15px;
+}
+.settings-section h4 {
+    margin: 0 0 12px 0;
+    color: #3b82f6;
+}
+.setting-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid #1e293b;
+}
+.setting-row:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+}
+.setting-row label {
+    font-size: 13px;
+    flex: 1;
+}
+.setting-row select {
+    background: #1e293b;
+    color: #fff;
+    border: 1px solid #444;
+    border-radius: 5px;
+    padding: 6px 10px;
+    font-size: 13px;
+    min-width: 140px;
+}
+.setting-row select:focus {
+    outline: none;
+    border-color: #3b82f6;
+}
 .loading-overlay {
     display: none;
     position: absolute;
@@ -221,6 +261,7 @@ h1 {
         <button class="tab-btn" data-tab="apple">Apple TV+</button>
         <button class="tab-btn" data-tab="spotify">Spotify</button>
         <button class="tab-btn" data-tab="paste">Paste Link</button>
+        <button class="tab-btn" data-tab="settings">⚙ Settings</button>
     </div>
 
     <div class="input-area active" id="youtube-area">
@@ -306,6 +347,90 @@ h1 {
         <p style="color:#666;font-size:12px;margin-top:10px;">Works with YouTube, Vimeo, Twitch, direct video files, and any site that allows embedding</p>
     </div>
 
+    <div class="input-area" id="settings-area">
+        <h3>⚙ Settings</h3>
+        
+        <div class="settings-section">
+            <h4 style="color:#fff;margin-bottom:10px;">🎬 Player Settings</h4>
+            
+            <div class="setting-row">
+                <label style="color:#ccc;">Auto-play videos:</label>
+                <select id="setting-autoplay">
+                    <option value="on">On</option>
+                    <option value="off">Off</option>
+                </select>
+            </div>
+            
+            <div class="setting-row">
+                <label style="color:#ccc;">Bypass strength:</label>
+                <select id="setting-bypass">
+                    <option value="normal">Normal</option>
+                    <option value="strong">Strong (Tesla mode)</option>
+                </select>
+            </div>
+            
+            <div class="setting-row">
+                <label style="color:#ccc;">Proxy preference:</label>
+                <select id="setting-proxy">
+                    <option value="auto">Auto (try fastest)</option>
+                    <option value="direct">Direct only</option>
+                    <option value="allorigins">AllOrigins</option>
+                    <option value="corsproxy">Corsproxy</option>
+                </select>
+            </div>
+        </div>
+        
+        <div class="settings-section">
+            <h4 style="color:#fff;margin-bottom:10px;">🌐 Browser Settings</h4>
+            
+            <div class="setting-row">
+                <label style="color:#ccc;">User Agent:</label>
+                <select id="setting-ua">
+                    <option value="mobile">Mobile (Recommended)</option>
+                    <option value="desktop">Desktop Chrome</option>
+                    <option value="safari">Desktop Safari</option>
+                </select>
+            </div>
+            
+            <div class="setting-row">
+                <label style="color:#ccc;">Enable cookie storage:</label>
+                <select id="setting-cookies">
+                    <option value="on">On (Stay logged in)</option>
+                    <option value="off">Off (More privacy)</option>
+                </select>
+            </div>
+        </div>
+        
+        <div class="settings-section">
+            <h4 style="color:#fff;margin-bottom:10px;">📺 Display Settings</h4>
+            
+            <div class="setting-row">
+                <label style="color:#ccc;">Default aspect ratio:</label>
+                <select id="setting-aspect">
+                    <option value="auto">Auto</option>
+                    <option value="16:9">16:9 (Wide)</option>
+                    <option value="21:9">21:9 (Ultrawide)</option>
+                </select>
+            </div>
+            
+            <div class="setting-row">
+                <label style="color:#ccc;">Dark theme:</label>
+                <select id="setting-theme">
+                    <option value="dark">Dark (Default)</option>
+                    <option value="darker">Darker</option>
+                </select>
+            </div>
+        </div>
+        
+        <div class="settings-section">
+            <h4 style="color:#fff;margin-bottom:10px;">🔄 Reset Settings</h4>
+            
+            <button class="btn-browse" id="reset-settings" style="background:#ef4444;width:100%;">Reset to Defaults</button>
+        </div>
+        
+        <p style="color:#666;font-size:12px;margin-top:20px;">Settings are saved automatically to your browser</p>
+    </div>
+
     <button class="back-btn" id="back-btn">← Back</button>
     <button class="fullscreen-btn" id="fullscreen-btn">⛶ Fullscreen</button>
 
@@ -339,6 +464,102 @@ h1 {
     var backBtn = document.getElementById('back-btn');
     var fullscreenBtn = document.getElementById('fullscreen-btn');
     var loadingOverlay = document.getElementById('loading-overlay');
+    
+    // Settings management
+    var defaultSettings = {
+        autoplay: 'on',
+        bypass: 'normal',
+        proxy: 'auto',
+        ua: 'mobile',
+        cookies: 'on',
+        aspect: 'auto',
+        theme: 'dark'
+    };
+    
+    function loadSettings() {
+        try {
+            var saved = localStorage.getItem('driveWatchSettings');
+            if (saved) {
+                return Object.assign({}, defaultSettings, JSON.parse(saved));
+            }
+        } catch(e) {}
+        return Object.assign({}, defaultSettings);
+    }
+    
+    function saveSettings(settings) {
+        try {
+            localStorage.setItem('driveWatchSettings', JSON.stringify(settings));
+        } catch(e) {}
+    }
+    
+    function initSettings() {
+        var settings = loadSettings();
+        
+        // Set initial values
+        document.getElementById('setting-autoplay').value = settings.autoplay;
+        document.getElementById('setting-bypass').value = settings.bypass;
+        document.getElementById('setting-proxy').value = settings.proxy;
+        document.getElementById('setting-ua').value = settings.ua;
+        document.getElementById('setting-cookies').value = settings.cookies;
+        document.getElementById('setting-aspect').value = settings.aspect;
+        document.getElementById('setting-theme').value = settings.theme;
+        
+        // Apply settings immediately
+        applySettings(settings);
+        
+        // Add change listeners
+        var settingIds = ['autoplay', 'bypass', 'proxy', 'ua', 'cookies', 'aspect', 'theme'];
+        settingIds.forEach(function(id) {
+            var el = document.getElementById('setting-' + id);
+            if (el) {
+                el.addEventListener('change', function() {
+                    var currentSettings = loadSettings();
+                    currentSettings[id] = this.value;
+                    saveSettings(currentSettings);
+                    applySettings(currentSettings);
+                });
+            }
+        });
+        
+        // Reset button
+        var resetBtn = document.getElementById('reset-settings');
+        if (resetBtn) {
+            resetBtn.addEventListener('click', function() {
+                if (confirm('Reset all settings to defaults?')) {
+                    localStorage.removeItem('driveWatchSettings');
+                    initSettings();
+                }
+            });
+        }
+    }
+    
+    function applySettings(settings) {
+        // Apply user agent to fetch calls
+        currentUa = settings.ua === 'mobile' ? 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36' :
+                    settings.ua === 'desktop' ? 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36' :
+                    'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15';
+        
+        // Apply aspect ratio
+        if (settings.aspect !== 'auto') {
+            videoFrame.style.aspectRatio = settings.aspect;
+        }
+        
+        // Apply theme
+        if (settings.theme === 'darker') {
+            document.querySelector('.app').style.background = '#000';
+        } else {
+            document.querySelector('.app').style.background = '#0a0a0a';
+        }
+    }
+    
+    // Global settings variable for fetch calls
+    var currentUa = defaultSettings.ua === 'mobile' ? 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36' :
+                    defaultSettings.ua === 'desktop' ? 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36' :
+                    'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15';
+    
+    // Initialize settings
+    initSettings();
+    
     var loadingText = document.getElementById('loading-text');
     var activeService = 'youtube';
     var lastBrowseSrc = '';

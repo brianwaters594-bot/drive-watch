@@ -481,6 +481,14 @@ h1 {
 
             var area = document.getElementById(tab + '-area');
             if (area) area.classList.add('active');
+
+            // Clear iframe when switching tabs to prevent Netflix from blocking everything
+            videoFrame.srcdoc = '';
+            videoFrame.classList.remove('browse-mode');
+            videoFrame.style.display = 'none';
+            placeholder.style.display = 'flex';
+            backBtn.classList.remove('visible');
+            lastBrowseSrc = '';
         });
     });
 
@@ -521,11 +529,29 @@ h1 {
         backBtn.classList.add('visible');
         lastProxyUrl = '';
 
+        // Clear old iframe content first
+        videoFrame.srcdoc = '';
+
         fetchWithFallback(homeUrl).then(function(html) {
             var processedHtml = loadHtmlIntoIframe(html, homeUrl);
             videoFrame.srcdoc = processedHtml;
             hideLoading();
         }).catch(function(err) {
+            // Try with timeout
+            return fetch(homeUrl, {
+                headers: {
+                    'User-Agent': 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36'
+                }
+            }).then(function(res) {
+                if (!res.ok) throw new Error('Direct fetch failed: ' + res.status);
+                return res.text();
+            });
+        }).then(function(html) {
+            var processedHtml = loadHtmlIntoIframe(html, homeUrl);
+            videoFrame.srcdoc = processedHtml;
+            hideLoading();
+        }).catch(function(err) {
+            // Final fallback with corsproxy
             loadingText.textContent = 'Loading via proxy...';
             var proxyUrl = 'https://corsproxy.io/?' + encodeURIComponent(homeUrl);
             fetch(proxyUrl).then(function(res) {
@@ -536,10 +562,10 @@ h1 {
                 videoFrame.srcdoc = processedHtml;
                 hideLoading();
             }).catch(function(err2) {
-                loadingText.textContent = 'Failed to load. Try again.';
+                loadingText.textContent = 'Failed to load ' + services[service].name + '. Try pasting a link instead.';
                 setTimeout(function() {
                     hideLoading();
-                }, 3000);
+                }, 5000);
             });
         });
     }

@@ -202,6 +202,7 @@ h1 {
         <button class="tab-btn" data-tab="hulu">Hulu</button>
         <button class="tab-btn" data-tab="apple">Apple TV+</button>
         <button class="tab-btn" data-tab="spotify">Spotify</button>
+        <button class="tab-btn" data-tab="paste">Paste Link</button>
     </div>
 
     <div class="input-area active" id="youtube-area">
@@ -276,6 +277,17 @@ h1 {
         <button class="btn-browse" id="browse-spotify">Browse Spotify</button>
     </div>
 
+    <div class="input-area" id="paste-area">
+        <h3>Paste Any Video Link</h3>
+        <p style="color:#999;font-size:13px;margin-bottom:10px;">Paste a link from YouTube, Vimeo, any streaming site, or a direct video URL (.mp4, .m3u8)</p>
+        <div class="input-row">
+            <input type="text" id="paste-input" placeholder="https://youtube.com/watch?v=... or any video link">
+            <button class="btn-play" id="paste-play">Play</button>
+        </div>
+        <button class="btn-browse" id="browse-paste" style="background:#8b5cf6;">Browse in Player</button>
+        <p style="color:#666;font-size:12px;margin-top:10px;">Works with YouTube, Vimeo, Twitch, direct video files, and any site that allows embedding</p>
+    </div>
+
     <button class="back-btn" id="back-btn">← Back</button>
 
     <div class="player-container" id="player-container">
@@ -297,6 +309,14 @@ h1 {
 
     var videoFrame = document.getElementById('video-frame');
     var placeholder = document.getElementById('placeholder');
+
+    // Listen for iframe load events to clear timeouts
+    videoFrame.addEventListener('load', function() {
+        if (videoFrame._loadTimer) {
+            clearTimeout(videoFrame._loadTimer);
+            videoFrame._loadTimer = null;
+        }
+    });
     var backBtn = document.getElementById('back-btn');
     var loadingOverlay = document.getElementById('loading-overlay');
     var loadingText = document.getElementById('loading-text');
@@ -426,6 +446,66 @@ h1 {
 
     var PROXY = 'https://api.allorigins.win/raw?url=';
 
+    var pasteLoadTimeout = null;
+
+    // Universal paste link handler
+    function handlePasteLink(url) {
+        // YouTube direct link -> embed
+        var ytId = getYoutubeId(url);
+        if (ytId) {
+            loadVideo('https://www.youtube.com/embed/' + ytId + '?autoplay=1&mute=1');
+            return;
+        }
+
+        // Vimeo direct link -> embed
+        var vimeoMatch = url.match(/vimeo\.com\/(\d+)/);
+        if (vimeoMatch) {
+            loadVideo('https://player.vimeo.com/video/' + vimeoMatch[1] + '?autoplay=1');
+            return;
+        }
+
+        // Direct video file
+        if (url.match(/\.(mp4|webm|ogg|m3u8)([?#]|$)/i)) {
+            loadVideo(url);
+            return;
+        }
+
+        // Try direct embed for any other URL
+        loadVideo(url);
+    }
+
+    // Browse any website in the iframe player
+    function loadBrowsePaste(url) {
+        showLoading();
+        loadingText.textContent = 'Loading site...';
+        lastBrowseSrc = '';
+        activeService = 'paste';
+        videoFrame.style.display = 'block';
+        videoFrame.classList.add('browse-mode');
+        videoFrame.classList.add('paste-mode');
+        placeholder.style.display = 'none';
+        backBtn.classList.add('visible');
+        clearTimeout(pasteLoadTimeout);
+
+        // Try direct iframe load first (allows navigation)
+        videoFrame.src = url;
+
+        // If site blocks iframe, fall back to HTML injection via proxy
+        pasteLoadTimeout = setTimeout(function() {
+            if (videoFrame.classList.contains('paste-mode') && videoFrame.src === url) {
+                // Might be blocked, try HTML injection
+                fetchViaProxy(url).then(function(html) {
+                    var processedHtml = loadHtmlIntoIframe(html, url);
+                    videoFrame.srcdoc = processedHtml;
+                    hideLoading();
+                }).catch(function() {
+                    loadingText.textContent = 'Could not load ' + url + '. Try a different link.';
+                    setTimeout(hideLoading, 3000);
+                });
+            }
+        }, 3000);
+    }
+
     var services = {
         'youtube': {
             name: 'YouTube',
@@ -531,21 +611,25 @@ h1 {
             tabBtns.forEach(function(b) { b.classList.remove('active'); });
             btn.classList.add('active');
 
-            Object.keys(services).forEach(function(key) {
-                var area = document.getElementById(key + '-area');
-                if (area) area.classList.remove('active');
+            // Hide all input areas
+            document.querySelectorAll('.input-area').forEach(function(area) {
+                area.classList.remove('active');
             });
 
             var area = document.getElementById(tab + '-area');
             if (area) area.classList.add('active');
 
             // Clear iframe when switching tabs to prevent Netflix from blocking everything
+            videoFrame.src = '';
             videoFrame.srcdoc = '';
             videoFrame.classList.remove('browse-mode');
+            videoFrame.classList.remove('paste-mode');
             videoFrame.style.display = 'none';
             placeholder.style.display = 'flex';
             backBtn.classList.remove('visible');
             lastBrowseSrc = '';
+            clearTimeout(pasteLoadTimeout);
+            pasteLoadTimeout = null;
         });
     });
 
@@ -562,13 +646,45 @@ h1 {
     }
 
     function loadVideo(src) {
+        clearTimeout(pasteLoadTimeout);
+        pasteLoadTimeout = null;
         videoFrame.src = src;
         videoFrame.style.display = 'block';
         placeholder.style.display = 'none';
         backBtn.classList.add('visible');
         videoFrame.classList.remove('browse-mode');
+        videoFrame.classList.remove('paste-mode');
         lastBrowseSrc = '';
         hideLoading();
+        
+        // Timeout handler: if iframe doesn't respond, try via proxy
+        var videoLoadTimer = setTimeout(function() {
+            try {
+                var checkDoc = videoFrame.contentDocument || videoFrame.contentWindow.document;
+                if (!checkDoc || !checkDoc.body || checkDoc.body.innerHTML.length < 100) {
+                    // Iframe appears empty or not loaded - try via proxy
+                    console.log('Video iframe timeout, retrying via proxy...');
+                    var proxyUrl = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(src);
+                    fetch(proxyUrl).then(function(res) {
+                        if (!res.ok) throw new Error('Proxy failed: ' + res.status);
+                        return res.text();
+                    }).then(function(html) {
+                        var processedHtml = loadHtmlIntoIframe(html, src);
+                        videoFrame.srcdoc = processedHtml;
+                        loadingText.textContent = 'Loaded via proxy!';
+                    }).catch(function(err) {
+                        console.log('Proxy retry failed:', err.message);
+                        loadingText.textContent = 'Video loading... still trying.';
+                    });
+                }
+            } catch(e) {
+                // Cross-origin, can't check content
+                if (videoLoadTimer) {
+                    loadingText.textContent = 'Loading video...';
+                }
+            }
+        }, 5000);
+        videoFrame._loadTimer = videoLoadTimer;
     }
 
     function loadBrowse(service) {
@@ -589,50 +705,62 @@ h1 {
         // Clear old iframe content first
         videoFrame.srcdoc = '';
 
-        fetchWithFallback(homeUrl).then(function(html) {
-            var processedHtml = loadHtmlIntoIframe(html, homeUrl);
-            videoFrame.srcdoc = processedHtml;
-            hideLoading();
-        }).catch(function(err) {
-            // Try with timeout
-            return fetch(homeUrl, {
-                headers: {
-                    'User-Agent': 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36'
-                }
-            }).then(function(res) {
-                if (!res.ok) throw new Error('Direct fetch failed: ' + res.status);
-                return res.text();
-            });
-        }).then(function(html) {
-            var processedHtml = loadHtmlIntoIframe(html, homeUrl);
-            videoFrame.srcdoc = processedHtml;
-            hideLoading();
-        }).catch(function(err) {
-            // Final fallback with corsproxy
-            loadingText.textContent = 'Loading via proxy...';
-            var proxyUrl = 'https://corsproxy.io/?' + encodeURIComponent(homeUrl);
-            fetch(proxyUrl).then(function(res) {
-                if (!res.ok) throw new Error('Proxy failed: ' + res.status);
+        function tryLoadBrowse(attempt) {
+            var url = homeUrl;
+            var headers = {
+                'User-Agent': 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36'
+            };
+            
+            if (attempt === 0) {
+                // Try direct fetch first
+                loadingText.textContent = 'Loading ' + services[service].name + '...';
+            } else if (attempt === 1) {
+                loadingText.textContent = 'Loading via proxy...';
+                url = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(homeUrl);
+                headers = {};
+            } else if (attempt === 2) {
+                loadingText.textContent = 'Loading via fallback proxy...';
+                url = 'https://corsproxy.io/?' + encodeURIComponent(homeUrl);
+                headers = {};
+            }
+            
+            fetch(url, { headers: headers }).then(function(res) {
+                if (!res.ok) throw new Error('Fetch failed: ' + res.status);
                 return res.text();
             }).then(function(html) {
+                if (!html || html.length < 500) throw new Error('Empty response');
                 var processedHtml = loadHtmlIntoIframe(html, homeUrl);
                 videoFrame.srcdoc = processedHtml;
                 hideLoading();
-            }).catch(function(err2) {
-                loadingText.textContent = 'Failed to load ' + services[service].name + '. Try pasting a link instead.';
-                setTimeout(function() {
-                    hideLoading();
-                }, 5000);
+            }).catch(function(err) {
+                if (attempt < 2) {
+                    tryLoadBrowse(attempt + 1);
+                } else {
+                    loadingText.textContent = 'Failed to load ' + services[service].name + '. Try pasting a link instead.';
+                    setTimeout(function() {
+                        hideLoading();
+                    }, 5000);
+                }
             });
-        });
+        }
+        
+        tryLoadBrowse(0);
     }
 
     function stopPlayer() {
+        clearTimeout(pasteLoadTimeout);
+        pasteLoadTimeout = null;
+        if (videoFrame._loadTimer) {
+            clearTimeout(videoFrame._loadTimer);
+            videoFrame._loadTimer = null;
+        }
         videoFrame.src = '';
+        videoFrame.srcdoc = '';
         videoFrame.style.display = 'none';
         placeholder.style.display = 'flex';
         backBtn.classList.remove('visible');
         videoFrame.classList.remove('browse-mode');
+        videoFrame.classList.remove('paste-mode');
         lastBrowseSrc = '';
         lastProxyUrl = '';
         hideLoading();
@@ -679,9 +807,37 @@ h1 {
         });
     });
 
+    // Paste Link tab handlers
+    var pastePlayBtn = document.getElementById('paste-play');
+    var pasteBrowseBtn = document.getElementById('browse-paste');
+    var pasteInput = document.getElementById('paste-input');
+
+    pastePlayBtn.addEventListener('click', function() {
+        var url = pasteInput.value.trim();
+        if (!url) {
+            alert('Please paste a video link');
+            return;
+        }
+        handlePasteLink(url);
+    });
+
+    pasteInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') pastePlayBtn.click();
+    });
+
+    pasteBrowseBtn.addEventListener('click', function() {
+        var url = pasteInput.value.trim();
+        if (!url) {
+            alert('Please paste a website URL to browse');
+            return;
+        }
+        loadBrowsePaste(url);
+    });
+
     // Browse mode URL watcher - detect when user clicks a video
     // Also watch for video player elements appearing (for SPAs like Netflix)
     var lastVideoPlayerFound = null;
+    var pasteModeUrl = '';
     setInterval(function() {
         if (!videoFrame.classList.contains('browse-mode')) return;
         
@@ -733,6 +889,56 @@ h1 {
             return;
         }
         lastBrowseSrc = currentUrl;
+
+        // Paste mode: detect URL changes in the iframe
+        if (videoFrame.classList.contains('paste-mode')) {
+            var newUrl = '';
+            try {
+                var iframeDoc3 = videoFrame.contentDocument || videoFrame.contentWindow.document;
+                if (iframeDoc3 && iframeDoc3.URL) newUrl = iframeDoc3.URL;
+            } catch(e3) {
+                newUrl = videoFrame.src || '';
+            }
+            if (newUrl && newUrl !== pasteModeUrl) {
+                pasteModeUrl = newUrl;
+                // Check for known video patterns
+                var pastedYtId = getYoutubeId(newUrl);
+                if (pastedYtId) {
+                    showLoading();
+                    loadingText.textContent = 'Detected YouTube video...';
+                    loadVideo('https://www.youtube.com/embed/' + pastedYtId + '?autoplay=1&mute=1');
+                    return;
+                }
+                var vimeoId2 = newUrl.match(/vimeo\.com\/(\d+)/);
+                if (vimeoId2) {
+                    showLoading();
+                    loadingText.textContent = 'Detected Vimeo video...';
+                    loadVideo('https://player.vimeo.com/video/' + vimeoId2[1] + '?autoplay=1');
+                    return;
+                }
+                // Check if it's a direct video file
+                if (newUrl.match(/\.(mp4|webm|ogg|m3u8)([?#]|$)/i)) {
+                    showLoading();
+                    loadingText.textContent = 'Playing video...';
+                    loadVideo(newUrl);
+                    return;
+                }
+                // Check for Netflix/Disney/etc patterns
+                if (newUrl.indexOf('netflix.com/watch/') !== -1 || newUrl.indexOf('/title/') !== -1) {
+                    showLoading();
+                    loadingText.textContent = 'Detected streaming video...';
+                    loadVideo(newUrl);
+                    return;
+                }
+                if (newUrl.indexOf('disneyplus.com/movie/') !== -1 || newUrl.indexOf('disneyplus.com/series/') !== -1) {
+                    showLoading();
+                    loadingText.textContent = 'Detected Disney+ video...';
+                    loadVideo(newUrl);
+                    return;
+                }
+            }
+            return;
+        }
 
         var currentService = services[activeService];
         if (currentService) {

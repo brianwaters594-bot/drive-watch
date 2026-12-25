@@ -351,6 +351,9 @@ h1 {
     }
 
     function loadHtmlIntoIframe(html, baseUrl) {
+        // Error isolation - catch all errors before any site scripts run
+        var errorScript = '<script>try{window.onerror=function(m,f,l,c){return true;};}catch(e){};</' + 'script>';
+        
         // Rewrite relative URLs in the HTML to use the base URL
         html = html.replace(/(href|src)=["'](.+?)["']/g, function(match, attr, url) {
             if (url.indexOf('http') === 0) return match;
@@ -361,9 +364,9 @@ h1 {
             }
         });
         // Rewrite viewport meta and other dynamic elements
-        html = html.replace(/<head>/, '<head><base href="' + baseUrl + '">');
-        // Inject our custom script
-        html = html.replace('</body>', '<script>document.documentElement.style.overflow="auto";</script></body>');
+        html = html.replace(/<head>/, '<head>' + errorScript + '<base href="' + baseUrl + '">');
+        // Inject our custom script + notify parent that iframe is ready
+        html = html.replace('</body>', '<script>document.documentElement.style.overflow="auto";window.parent.postMessage({type:"iframe_loaded"},"*");</' + 'script></body>');
         return html;
     }
 
@@ -666,6 +669,13 @@ h1 {
             }
         });
     }, 1500);
+
+    // Listen for messages from iframe
+    window.addEventListener('message', function(e) {
+        if (e.data && e.data.type === 'iframe_loaded') {
+            console.log('Iframe loaded');
+        }
+    });
 
 })();
 </script>

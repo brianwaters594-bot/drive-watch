@@ -218,6 +218,51 @@ h1 {
     outline: none;
     border-color: #3b82f6;
 }
+
+/* Toggle switch */
+.toggle-switch {
+    position: relative;
+    display: inline-block;
+    width: 52px;
+    height: 28px;
+    flex-shrink: 0;
+}
+.toggle-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+.toggle-slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #4a5568;
+    transition: 0.3s;
+    border-radius: 28px;
+}
+.toggle-slider:before {
+    position: absolute;
+    content: "";
+    height: 22px;
+    width: 22px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: 0.3s;
+    border-radius: 50%;
+}
+.toggle-switch input:checked + .toggle-slider {
+    background-color: #22c55e;
+}
+.toggle-switch input:checked + .toggle-slider:before {
+    transform: translateX(24px);
+}
+.toggle-switch input:focus + .toggle-slider {
+    box-shadow: 0 0 1px #22c55e;
+}
 .loading-overlay {
     display: none;
     position: absolute;
@@ -370,6 +415,14 @@ h1 {
             </div>
             
             <div class="setting-row">
+                <label style="color:#ccc;">Tesla bypass mode:</label>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="setting-bypass-toggle" checked>
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+            
+            <div class="setting-row">
                 <label style="color:#ccc;">Proxy preference:</label>
                 <select id="setting-proxy">
                     <option value="auto">Auto (try fastest)</option>
@@ -469,6 +522,7 @@ h1 {
     var defaultSettings = {
         autoplay: 'on',
         bypass: 'normal',
+        bypassToggle: true,
         proxy: 'auto',
         ua: 'mobile',
         cookies: 'on',
@@ -503,6 +557,7 @@ h1 {
         document.getElementById('setting-cookies').value = settings.cookies;
         document.getElementById('setting-aspect').value = settings.aspect;
         document.getElementById('setting-theme').value = settings.theme;
+        document.getElementById('setting-bypass-toggle').checked = settings.bypassToggle;
         
         // Apply settings immediately
         applySettings(settings);
@@ -520,6 +575,17 @@ h1 {
                 });
             }
         });
+        
+        // Bypass toggle listener
+        var bypassToggle = document.getElementById('setting-bypass-toggle');
+        if (bypassToggle) {
+            bypassToggle.addEventListener('change', function() {
+                var currentSettings = loadSettings();
+                currentSettings.bypassToggle = this.checked;
+                saveSettings(currentSettings);
+                applySettings(currentSettings);
+            });
+        }
         
         // Reset button
         var resetBtn = document.getElementById('reset-settings');
@@ -550,7 +616,13 @@ h1 {
         } else {
             document.querySelector('.app').style.background = '#0a0a0a';
         }
+        
+        // Apply bypass toggle
+        bypassEnabled = settings.bypassToggle;
     }
+    
+    // Global bypass flag
+    var bypassEnabled = true;
     
     // Global settings variable for fetch calls
     var currentUa = defaultSettings.ua === 'mobile' ? 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36' :
@@ -654,7 +726,11 @@ h1 {
             }
         });
         // Rewrite viewport meta and other dynamic elements
-        html = html.replace(/<head>/, '<head>' + bypassScript + '<base href="' + baseUrl + '">');
+        if (bypassEnabled) {
+            html = html.replace(/<head>/, '<head>' + bypassScript + '<base href="' + baseUrl + '">');
+        } else {
+            html = html.replace(/<head>/, '<head><base href="' + baseUrl + '">');
+        }
         // Inject our custom script + notify parent that iframe is ready
         var clickHandler = '<script>' +
             'document.addEventListener("click", function(e) {'

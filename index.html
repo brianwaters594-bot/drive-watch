@@ -1005,22 +1005,32 @@ h1 {
     function loadVideo(src) {
         clearTimeout(pasteLoadTimeout);
         pasteLoadTimeout = null;
+        clearTimeout(videoFrame._loadTimer);
+        videoFrame._loadTimer = null;
+        
+        // Guard: don't reload if already showing same video
+        try {
+            if (videoFrame.src === src && videoFrame.style.display === 'block') {
+                hideLoading();
+                return;
+            }
+        } catch(e) {}
+        
         videoFrame.src = src;
         videoFrame.style.display = 'block';
         placeholder.style.display = 'none';
         backBtn.classList.add('visible');
-        videoFrame.classList.remove('browse-mode');
+        fullscreenBtn.classList.add('visible');
+        // Keep browse-mode so interval keeps detecting further navigation
         videoFrame.classList.remove('paste-mode');
         lastBrowseSrc = '';
         hideLoading();
-        fullscreenBtn.classList.add('visible');
         
         // Timeout handler: if iframe doesn't respond, try via proxy
         var videoLoadTimer = setTimeout(function() {
             try {
                 var checkDoc = videoFrame.contentDocument || videoFrame.contentWindow.document;
                 if (!checkDoc || !checkDoc.body || checkDoc.body.innerHTML.length < 100) {
-                    // Iframe appears empty or not loaded - try via proxy
                     console.log('Video iframe timeout, retrying via proxy...');
                     var proxyUrl = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(src);
                     fetch(proxyUrl).then(function(res) {
@@ -1036,7 +1046,6 @@ h1 {
                     });
                 }
             } catch(e) {
-                // Cross-origin, can't check content
                 if (videoLoadTimer) {
                     loadingText.textContent = 'Loading video...';
                 }
@@ -1067,7 +1076,9 @@ h1 {
         function tryLoadBrowse(attempt) {
             var url = homeUrl;
             var headers = {
-                'User-Agent': 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36'
+                'User-Agent': 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+                'Referer': homeUrl,
+                'Origin': homeUrl
             };
             
             if (attempt === 0) {
@@ -1123,6 +1134,7 @@ h1 {
         videoFrame.classList.remove('paste-mode');
         lastBrowseSrc = '';
         lastProxyUrl = '';
+        lastVideoPlayerFound = null;
         hideLoading();
     }
 
